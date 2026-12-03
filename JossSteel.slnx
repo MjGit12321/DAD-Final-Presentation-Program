@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/JossSteel.Core/JossSteel.Core.csproj" />
+    <Project Path="src/JossSteel.Desktop/JossSteel.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/JossSteel.Tests/JossSteel.Tests.csproj" />
+  </Folder>
+</Solution>

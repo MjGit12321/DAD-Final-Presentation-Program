@@ -1,0 +1,66 @@
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Markup.Xaml;
+using JossSteel.Application;
+using JossSteel.Desktop.ViewModels;
+using JossSteel.Desktop.Views;
+using JossSteel.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace JossSteel.Desktop;
+
+public partial class App : Avalonia.Application
+{
+    private MainWindow? sampleWindow;
+
+    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+
+    public override void OnFrameworkInitializationCompleted()
+    {
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "JossSteel");
+            var configured = Environment.GetEnvironmentVariable("JOSSSTEEL_DB_PATH");
+            var path = string.IsNullOrWhiteSpace(configured) ? Path.Combine(directory, "joss-steel.sqlite") : configured;
+            var samplePath = Path.Combine(directory, "Sample", "joss-steel-sample.sqlite");
+            var main = CreateWindow(path, false);
+            main.SampleRequested += (_, _) =>
+            {
+                if (sampleWindow is not null)
+                {
+                    sampleWindow.Activate();
+                    return;
+                }
+                var sample = CreateWindow(samplePath, true);
+                sampleWindow = sample;
+                sample.Closed += (_, _) => sampleWindow = null;
+                sample.Show();
+            };
+            desktop.MainWindow = main;
+        }
+        base.OnFrameworkInitializationCompleted();
+    }
+
+    private static MainWindow CreateWindow(string path, bool isSample)
+    {
+        var services = new ServiceCollection();
+        services.AddDbContextFactory<SteelDb>(options => options.UseSqlite(SteelDb.ConnectionString(path)));
+        services.AddSingleton<ISteelRules, ProvisionalSteelRules>();
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<EstimateCalculator>();
+        services.AddSingleton<SteelService>();
+        services.AddSingleton<SampleWorkspace>();
+        services.AddSingleton(new DatabaseLocation(path, isSample));
+        services.AddSingleton<MainViewModel>();
+        var provider = services.BuildServiceProvider();
+        var model = provider.GetRequiredService<MainViewModel>();
+        var window = new MainWindow { DataContext = model };
+        if (isSample)
+            window.Title = "Joss Steel | Sample workspace";
+        window.Closed += (_, _) => provider.Dispose();
+        window.Opened += async (_, _) => await model.ReloadCommand.ExecuteAsync(null);
+        return window;
+    }
+}
