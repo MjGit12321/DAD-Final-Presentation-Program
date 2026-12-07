@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="JossSteel.Desktop.Views.ProjectsView"
+             x:CompileBindings="False">
+  <ScrollViewer>
+    <Grid ColumnDefinitions="*,*" Margin="2,12,8,12">
+      <Border Classes="card" Margin="0,0,8,0" VerticalAlignment="Top">
+        <StackPanel Spacing="9">
+          <TextBlock Classes="section" Text="Create a project" />
+          <TextBlock Classes="caption" Text="New customer name" />
+          <TextBox AutomationProperties.Name="New customer name" Text="{Binding CustomerName}" />
+          <Button Content="Add customer" Command="{Binding AddCustomerCommand}" />
+          <TextBlock Classes="caption" Text="Customer" />
+          <ComboBox AutomationProperties.Name="Customer" ItemsSource="{Binding Customers}" SelectedItem="{Binding SelectedCustomer}" HorizontalAlignment="Stretch" />
+          <TextBlock Classes="caption" Text="New project name" />
+          <TextBox AutomationProperties.Name="New project name" Text="{Binding ProjectName}" />
+          <Button Classes="accent" Content="Save project" Command="{Binding AddProjectCommand}" />
+        </StackPanel>
+      </Border>
+      <Border Grid.Column="1" Classes="card" Margin="8,0,0,0" VerticalAlignment="Top">
+        <StackPanel Spacing="9">
+          <TextBlock Classes="section" Text="Project records" />
+          <TextBlock Classes="caption" Text="Search project or customer name" />
+          <TextBox AutomationProperties.Name="Search project or customer name" Text="{Binding ProjectFilter}" />
+          <ListBox AutomationProperties.Name="Projects" ItemsSource="{Binding Projects}" SelectedItem="{Binding SelectedProject}" MaxHeight="260" MinHeight="80" />
+          <Button Content="Load project records" Command="{Binding OpenProjectCommand}" />
+        </StackPanel>
+      </Border>
+    </Grid>
+  </ScrollViewer>
+</UserControl>

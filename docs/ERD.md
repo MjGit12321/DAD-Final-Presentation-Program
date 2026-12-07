@@ -69,3 +69,5 @@ erDiagram
 ```
 
 Money is stored as integer centavos, including captured unit prices. EF Core maps decimal measurements, percentages and quantities to SQLite TEXT and materializes them as .NET decimal values. Material prices may be unset until staff enter them. Estimate lines retain their material labels, units and prices. Quotation derives its project from the source estimate. The revision number is an optimistic concurrency token on the quotation, and the database enforces unique revision numbers within each quotation. The estimate, quotation, and revision foreign keys and amount constraints are installed by the initial migration.
+
+The application captures scoped project requirements as dimensions on the estimate and requested extras on estimate lines. The architecture refactor moved the existing migration and its snapshot to `JossSteel.Infrastructure/Persistence/Migrations`. The seven tables and the existing migration ID are unchanged.

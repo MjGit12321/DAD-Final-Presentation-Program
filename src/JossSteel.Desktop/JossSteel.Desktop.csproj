@@ -7,7 +7,7 @@
     <AssemblyName>JossSteel</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../JossSteel.Core/JossSteel.Core.csproj" />
+    <ProjectReference Include="../JossSteel.Infrastructure/JossSteel.Infrastructure.csproj" />
     <PackageReference Include="Avalonia.Desktop" Version="12.1.2" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.2" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />

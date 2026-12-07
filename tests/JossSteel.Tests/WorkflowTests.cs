@@ -1,4 +1,5 @@
 using JossSteel.Application;
+using JossSteel.Desktop.ViewModels;
 using JossSteel.Domain;
 using JossSteel.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -143,6 +144,98 @@ public sealed class WorkflowTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task SameProjectRefreshPreservesDraftAndSwitchingProjectClearsIt()
+    {
+        var other = await service.AddProjectAsync((await service.CustomersAsync()).Single().Id, "Second job");
+        var workspace = await OpenWorkspace();
+        var estimates = workspace.Estimates;
+        estimates.Height = "2";
+        estimates.Width = "3";
+        estimates.Labor = "300";
+        estimates.Expenses = "10";
+        estimates.Markup = "10";
+        estimates.Quantity = "2";
+        estimates.ExtraMaterial = workspace.Catalog.Materials.Single(m => m.Value.Id == 5);
+        await estimates.AddExtraCommand.ExecuteAsync(null);
+        await estimates.PreviewEstimateCommand.ExecuteAsync(null);
+        Assert.True(estimates.HasPreview);
+
+        // ComboBox/ListBox may clear selection while replacing their item source.
+        workspace.Projects.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(ProjectsViewModel.Projects))
+                workspace.Projects.SelectedProject = null;
+        };
+        await workspace.ReloadCommand.ExecuteAsync(null);
+        Assert.Equal(project, workspace.Projects.SelectedProject?.Value.Id);
+        Assert.Equal("2", estimates.Height);
+        Assert.Equal("3", estimates.Width);
+        Assert.Equal("300", estimates.Labor);
+        Assert.Equal("10", estimates.Expenses);
+        Assert.Equal("10", estimates.Markup);
+        Assert.Single(estimates.ExtraDescriptions);
+        Assert.True(estimates.HasPreview);
+
+        workspace.Projects.SelectedProject = workspace.Projects.Projects.Single(p => p.Value.Id == other);
+        Assert.Equal("", estimates.Height);
+        Assert.Equal("", estimates.Width);
+        Assert.Equal("0", estimates.Labor);
+        Assert.Equal("0", estimates.Expenses);
+        Assert.Equal("0", estimates.Markup);
+        Assert.Equal("1", estimates.Quantity);
+        Assert.Null(estimates.ExtraMaterial);
+        Assert.Empty(estimates.ExtraDescriptions);
+        Assert.False(estimates.HasPreview);
+    }
+
+    [Fact]
+    public async Task RefreshPreservesSameQuotationDraftAndSwitchingQuotesClearsIt()
+    {
+        var first = await CreateQuote();
+        var second = await service.CreateQuotationAsync(project, first.EstimateId);
+        var workspace = await OpenWorkspace();
+        var quotes = workspace.Quotations;
+        quotes.SelectedQuotation = quotes.Quotations.Single(q => q.Value.Id == first.Id);
+        quotes.Discount = "100";
+        quotes.Reason = "Customer request";
+        await quotes.PreviewDiscountCommand.ExecuteAsync(null);
+        Assert.NotEmpty(quotes.DiscountPreview);
+
+        quotes.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(QuotationsViewModel.Quotations))
+                quotes.SelectedQuotation = null;
+        };
+        await workspace.Projects.OpenProjectCommand.ExecuteAsync(null);
+        Assert.Equal(first.Id, quotes.SelectedQuotation?.Value.Id);
+        Assert.Equal("100", quotes.Discount);
+        Assert.Equal("Customer request", quotes.Reason);
+        Assert.NotEmpty(quotes.DiscountPreview);
+
+        await service.ReviseQuotationAsync(first.Id, 0, 50, "External revision");
+        await workspace.ReloadCommand.ExecuteAsync(null);
+        Assert.Equal(first.Id, quotes.SelectedQuotation?.Value.Id);
+        Assert.Equal("100", quotes.Discount);
+        Assert.Empty(quotes.DiscountPreview);
+
+        quotes.SelectedQuotation = quotes.Quotations.Single(q => q.Value.Id == second.Id);
+        Assert.Empty(quotes.Discount);
+        Assert.Empty(quotes.Reason);
+        Assert.Empty(quotes.DiscountPreview);
+    }
+
+    [Fact]
+    public async Task DatabaseRejectsAnOrphanQuotationAtTheForeignKey()
+    {
+        await using var db = factory.CreateDbContext();
+        db.Quotations.Add(new Quotation { EstimateId = 999_999, OriginalCents = 100, CurrentCents = 100 });
+        var failure = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+        Assert.Equal(787, Assert.IsType<Microsoft.Data.Sqlite.SqliteException>(failure.InnerException).SqliteExtendedErrorCode);
+        await using var fresh = factory.CreateDbContext();
+        Assert.Empty(await fresh.Quotations.ToListAsync());
+    }
+
+    [Fact]
     public async Task SampleWorkspaceAddsLinkedFictionalRecordsOnceWithoutChangingWorkshopData()
     {
         var sampleFactory = new Factory(Path.Combine(folder, "sample.sqlite"));
@@ -193,6 +286,18 @@ public sealed class WorkflowTests : IAsyncLifetime
         Assert.Single(fresh.Revisions);
     }
 
+    private async Task<MainViewModel> OpenWorkspace()
+    {
+        var rules = new ProvisionalSteelRules();
+        var workspace = new MainViewModel(service, new DatabaseLocation(Path.Combine(folder, "test.sqlite"), false),
+            new SampleWorkspace(factory, new EstimateCalculator(rules), rules, TimeProvider.System));
+        await workspace.ReloadCommand.ExecuteAsync(null);
+        Assert.True(workspace.Ready);
+        workspace.Projects.SelectedProject = workspace.Projects.Projects.Single(p => p.Value.Id == project);
+        await workspace.Projects.OpenProjectCommand.ExecuteAsync(null);
+        return workspace;
+    }
+
     private async Task<Quotation> CreateQuote()
     {
         var estimate = await SaveEstimate();
@@ -205,7 +310,7 @@ public sealed class WorkflowTests : IAsyncLifetime
     private static SteelService CreateService(Factory dbFactory)
     {
         var rules = new ProvisionalSteelRules();
-        return new SteelService(dbFactory, new EstimateCalculator(rules), rules, TimeProvider.System);
+        return new SteelService(new SqliteSteelStore(dbFactory), new EstimateCalculator(rules), rules, TimeProvider.System);
     }
 
     private sealed class Factory(string path) : IDbContextFactory<SteelDb>

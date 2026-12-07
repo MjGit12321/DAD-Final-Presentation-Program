@@ -1,21 +1,10 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="using:JossSteel.Desktop.Views"
         x:Class="JossSteel.Desktop.Views.MainWindow"
         x:CompileBindings="False" Title="Joss Steel | Costing &amp; Quotations"
         Width="1060" Height="820" MinWidth="760" MinHeight="580"
         WindowStartupLocation="CenterScreen" Background="#F1F5F5">
-  <Window.Resources>
-    <DataTemplate x:Key="CostRowTemplate">
-      <Border Classes="tableRow">
-        <Grid ColumnDefinitions="*,100,110,116">
-          <TextBlock Text="{Binding Material}" TextWrapping="Wrap" Margin="0,0,8,0" />
-          <TextBlock Grid.Column="1" Text="{Binding Quantity}" TextAlignment="Right" />
-          <TextBlock Grid.Column="2" Text="{Binding UnitPrice}" TextAlignment="Right" />
-          <TextBlock Grid.Column="3" Text="{Binding Amount}" TextAlignment="Right" FontWeight="SemiBold" />
-        </Grid>
-      </Border>
-    </DataTemplate>
-  </Window.Resources>
   <Grid RowDefinitions="Auto,Auto,*,Auto">
     <Border Background="#142F39" Padding="24,18">
       <Grid ColumnDefinitions="*,Auto">
@@ -34,204 +23,24 @@
       <Grid ColumnDefinitions="*,Auto,Auto">
         <StackPanel Spacing="2">
           <TextBlock Text="Active project" Classes="caption" />
-          <TextBlock Text="{Binding ProjectContext}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{Binding Projects.ProjectContext}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
         </StackPanel>
-        <TextBlock Grid.Column="1" Text="{Binding EstimateCount}" VerticalAlignment="Center" Margin="12,0" />
-        <TextBlock Grid.Column="2" Text="{Binding QuotationCount}" VerticalAlignment="Center" Margin="12,0,0,0" />
+        <TextBlock Grid.Column="1" Text="{Binding Estimates.EstimateCount}" VerticalAlignment="Center" Margin="12,0" />
+        <TextBlock Grid.Column="2" Text="{Binding Quotations.QuotationCount}" VerticalAlignment="Center" Margin="12,0,0,0" />
       </Grid>
     </Border>
     <TabControl Grid.Row="2" Margin="20,5,20,8" SelectedIndex="{Binding ActiveTab}" IsEnabled="{Binding Ready}">
       <TabItem Header="Projects">
-        <ScrollViewer>
-          <Grid ColumnDefinitions="*,*" Margin="2,12,8,12">
-            <Border Classes="card" Margin="0,0,8,0" VerticalAlignment="Top">
-              <StackPanel Spacing="9">
-                <TextBlock Classes="section" Text="Create a project" />
-                <TextBlock Classes="caption" Text="New customer name" />
-                <TextBox AutomationProperties.Name="New customer name" Text="{Binding CustomerName}" />
-                <Button Content="Add customer" Command="{Binding AddCustomerCommand}" />
-                <TextBlock Classes="caption" Text="Customer" />
-                <ComboBox AutomationProperties.Name="Customer" ItemsSource="{Binding Customers}" SelectedItem="{Binding SelectedCustomer}" HorizontalAlignment="Stretch" />
-                <TextBlock Classes="caption" Text="New project name" />
-                <TextBox AutomationProperties.Name="New project name" Text="{Binding ProjectName}" />
-                <Button Classes="accent" Content="Save project" Command="{Binding AddProjectCommand}" />
-              </StackPanel>
-            </Border>
-            <Border Grid.Column="1" Classes="card" Margin="8,0,0,0" VerticalAlignment="Top">
-              <StackPanel Spacing="9">
-                <TextBlock Classes="section" Text="Project records" />
-                <TextBlock Classes="caption" Text="Search project or customer name" />
-                <TextBox AutomationProperties.Name="Search project or customer name" Text="{Binding ProjectFilter}" />
-                <ListBox AutomationProperties.Name="Projects" ItemsSource="{Binding Projects}" SelectedItem="{Binding SelectedProject}" MaxHeight="260" MinHeight="80" />
-                <Button Content="Load project records" Command="{Binding OpenProjectCommand}" />
-              </StackPanel>
-            </Border>
-          </Grid>
-        </ScrollViewer>
+        <views:ProjectsView DataContext="{Binding Projects}" />
       </TabItem>
       <TabItem Header="Material catalog">
-        <ScrollViewer>
-          <Grid ColumnDefinitions="*,*" Margin="2,12,8,12">
-            <Border Classes="card" Margin="0,0,8,0" VerticalAlignment="Top">
-              <StackPanel Spacing="9">
-                <TextBlock Classes="section" Text="Update a unit price" />
-                <TextBlock Classes="caption" Text="Material" />
-                <ComboBox AutomationProperties.Name="Catalog material" ItemsSource="{Binding Materials}" SelectedItem="{Binding SelectedMaterial}" HorizontalAlignment="Stretch" />
-                <TextBlock Classes="caption" Text="Unit price (PHP)" />
-                <TextBox AutomationProperties.Name="Unit price" Text="{Binding UnitPrice}" />
-                <Button Classes="accent" Content="Save price" Command="{Binding SavePriceCommand}" />
-                <TextBlock Classes="caption" Text="Price changes apply to future estimates." />
-              </StackPanel>
-            </Border>
-            <Border Grid.Column="1" Classes="card" Margin="8,0,0,0" VerticalAlignment="Top">
-              <StackPanel Spacing="9">
-                <TextBlock Classes="section" Text="Add a material" />
-                <TextBlock Classes="caption" Text="Code" />
-                <TextBox AutomationProperties.Name="Material code" Text="{Binding MaterialCode}" />
-                <TextBlock Classes="caption" Text="Name" />
-                <TextBox AutomationProperties.Name="Material name" Text="{Binding MaterialName}" />
-                <TextBlock Classes="caption" Text="Unit" />
-                <TextBox AutomationProperties.Name="Material unit" Text="{Binding MaterialUnit}" />
-                <TextBlock Classes="caption" Text="Unit price (PHP)" />
-                <TextBox AutomationProperties.Name="New material price" Text="{Binding NewMaterialPrice}" />
-                <Button Content="Add material" Command="{Binding AddMaterialCommand}" />
-              </StackPanel>
-            </Border>
-          </Grid>
-        </ScrollViewer>
+        <views:MaterialCatalogView DataContext="{Binding Catalog}" />
       </TabItem>
       <TabItem Header="Estimates">
-        <ScrollViewer>
-          <StackPanel Margin="2,12,8,12" Spacing="14">
-            <Border Classes="card">
-              <StackPanel Spacing="9">
-                <TextBlock Classes="section" Text="Prepare a cost estimate" />
-                <Grid ColumnDefinitions="*,*,*,*,*">
-                  <StackPanel Margin="0,0,8,0" Spacing="3"><TextBlock Classes="caption" Text="Height (m)" /><TextBox AutomationProperties.Name="Height" Text="{Binding Height}" /></StackPanel>
-                  <StackPanel Grid.Column="1" Margin="0,0,8,0" Spacing="3"><TextBlock Classes="caption" Text="Width (m)" /><TextBox AutomationProperties.Name="Width" Text="{Binding Width}" /></StackPanel>
-                  <StackPanel Grid.Column="2" Margin="0,0,8,0" Spacing="3"><TextBlock Classes="caption" Text="Labor (PHP)" /><TextBox AutomationProperties.Name="Labor" Text="{Binding Labor}" /></StackPanel>
-                  <StackPanel Grid.Column="3" Margin="0,0,8,0" Spacing="3"><TextBlock Classes="caption" Text="Other expenses (PHP)" /><TextBox AutomationProperties.Name="Other expenses" Text="{Binding Expenses}" /></StackPanel>
-                  <StackPanel Grid.Column="4" Spacing="3"><TextBlock Classes="caption" Text="Markup (%)" /><TextBox AutomationProperties.Name="Markup" Text="{Binding Markup}" /></StackPanel>
-                </Grid>
-                <TextBlock Classes="caption" Text="Requested extra material and quantity" />
-                <Grid ColumnDefinitions="*,90,Auto,Auto">
-                  <ComboBox AutomationProperties.Name="Extra material" ItemsSource="{Binding Materials}" SelectedItem="{Binding ExtraMaterial}" HorizontalAlignment="Stretch" />
-                  <TextBox Grid.Column="1" Margin="8,0" AutomationProperties.Name="Extra quantity" Text="{Binding Quantity}" />
-                  <Button Grid.Column="2" Content="Add extra" Command="{Binding AddExtraCommand}" />
-                  <Button Grid.Column="3" Margin="8,0,0,0" Content="Remove selected" Command="{Binding RemoveExtraCommand}" />
-                </Grid>
-                <ListBox AutomationProperties.Name="Draft extras" ItemsSource="{Binding ExtraDescriptions}" SelectedItem="{Binding SelectedExtra}" MaxHeight="120" />
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                  <Button Content="Preview estimate" Command="{Binding PreviewEstimateCommand}" />
-                  <Button Classes="accent" Content="Save estimate" Command="{Binding SaveEstimateCommand}" />
-                </StackPanel>
-                <StackPanel IsVisible="{Binding HasPreview}" Spacing="5">
-                  <Border Classes="tableHeader">
-                    <Grid ColumnDefinitions="*,100,110,116">
-                      <TextBlock Text="Preview material" FontWeight="SemiBold" />
-                      <TextBlock Grid.Column="1" Text="Quantity" TextAlignment="Right" />
-                      <TextBlock Grid.Column="2" Text="Unit price" TextAlignment="Right" />
-                      <TextBlock Grid.Column="3" Text="Line total" TextAlignment="Right" />
-                    </Grid>
-                  </Border>
-                  <ItemsControl ItemsSource="{Binding PreviewLines}" ItemTemplate="{StaticResource CostRowTemplate}" />
-                  <TextBlock Text="{Binding EstimateSummary}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0" />
-                </StackPanel>
-              </StackPanel>
-            </Border>
-            <Border Classes="card">
-              <StackPanel Spacing="8">
-                <TextBlock Classes="section" Text="Saved estimates" />
-                <ComboBox AutomationProperties.Name="Saved estimate" ItemsSource="{Binding Estimates}" SelectedItem="{Binding SelectedEstimate}" HorizontalAlignment="Stretch" />
-                <TextBlock Text="This project has no saved estimates." Classes="caption" IsVisible="{Binding !HasSavedEstimate}" />
-                <StackPanel IsVisible="{Binding HasSavedEstimate}" Spacing="5">
-                  <Border Classes="tableHeader">
-                    <Grid ColumnDefinitions="*,100,110,116">
-                      <TextBlock Text="Saved material" FontWeight="SemiBold" />
-                      <TextBlock Grid.Column="1" Text="Quantity" TextAlignment="Right" />
-                      <TextBlock Grid.Column="2" Text="Unit price" TextAlignment="Right" />
-                      <TextBlock Grid.Column="3" Text="Line total" TextAlignment="Right" />
-                    </Grid>
-                  </Border>
-                  <ItemsControl ItemsSource="{Binding SavedLines}" ItemTemplate="{StaticResource CostRowTemplate}" />
-                  <TextBlock Text="{Binding SavedEstimateSummary}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0" />
-                </StackPanel>
-              </StackPanel>
-            </Border>
-          </StackPanel>
-        </ScrollViewer>
+        <views:EstimatesView DataContext="{Binding Estimates}" />
       </TabItem>
       <TabItem Header="Quotations">
-        <ScrollViewer>
-          <StackPanel Margin="2,12,8,12" Spacing="14">
-            <Border Classes="card">
-              <StackPanel Spacing="8">
-                <TextBlock Classes="section" Text="Prepare a quotation" />
-                <TextBlock Classes="caption" Text="Source estimate and initial quotation amount" />
-                <ComboBox AutomationProperties.Name="Source estimate" ItemsSource="{Binding Estimates}" SelectedItem="{Binding SelectedEstimate}" HorizontalAlignment="Stretch" />
-                <TextBlock Text="{Binding SavedEstimateSummary}" TextWrapping="Wrap" />
-                <Button Classes="accent" Content="Save quotation" Command="{Binding CreateQuotationCommand}" />
-              </StackPanel>
-            </Border>
-            <Border Classes="card">
-              <StackPanel Spacing="9">
-                <TextBlock Classes="section" Text="Revise a quotation" />
-                <ComboBox AutomationProperties.Name="Quotation" ItemsSource="{Binding Quotations}" SelectedItem="{Binding SelectedQuotation}" HorizontalAlignment="Stretch" />
-                <TextBlock Text="This project has no saved quotations." Classes="caption" IsVisible="{Binding !HasQuotation}" />
-                <Border Classes="tableHeader" IsVisible="{Binding HasQuotation}" Padding="12,10">
-                  <Grid ColumnDefinitions="*,*,*">
-                    <StackPanel Spacing="3"><TextBlock Text="Source" Classes="caption" /><TextBlock Text="{Binding QuotationSource}" Classes="metric" /></StackPanel>
-                    <StackPanel Grid.Column="1" Spacing="3"><TextBlock Text="Original amount" Classes="caption" /><TextBlock Text="{Binding QuotationOriginal}" Classes="metric" /></StackPanel>
-                    <StackPanel Grid.Column="2" Spacing="3"><TextBlock Text="Current amount" Classes="caption" /><TextBlock Text="{Binding QuotationCurrent}" Classes="metric" /></StackPanel>
-                  </Grid>
-                </Border>
-                <Grid ColumnDefinitions="150,*">
-                  <StackPanel Margin="0,0,10,0" Spacing="3">
-                    <TextBlock Classes="caption" Text="Discount (PHP)" />
-                    <TextBox AutomationProperties.Name="Discount" Text="{Binding Discount}" />
-                  </StackPanel>
-                  <StackPanel Grid.Column="1" Spacing="3">
-                    <TextBlock Classes="caption" Text="Revision reason" />
-                    <TextBox AutomationProperties.Name="Revision reason" Text="{Binding Reason}" />
-                  </StackPanel>
-                </Grid>
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                  <Button Content="Preview discount" Command="{Binding PreviewDiscountCommand}" />
-                  <Button Classes="accent" Content="Save revision" Command="{Binding SaveDiscountCommand}" />
-                </StackPanel>
-                <TextBlock Text="{Binding DiscountPreview}" FontWeight="SemiBold" />
-                <StackPanel IsVisible="{Binding HasQuotation}" Spacing="7">
-                  <TextBlock Classes="section" Text="Revision history" Margin="0,8,0,0" />
-                  <TextBlock Classes="caption" Text="No revisions saved." IsVisible="{Binding !HasRevisions}" />
-                  <Border Classes="tableHeader" IsVisible="{Binding HasRevisions}">
-                    <Grid ColumnDefinitions="38,100,100,100,*">
-                      <TextBlock Text="#" />
-                      <TextBlock Grid.Column="1" Text="Date" />
-                      <TextBlock Grid.Column="2" Text="Previous" />
-                      <TextBlock Grid.Column="3" Text="Revised" />
-                      <TextBlock Grid.Column="4" Text="Reason" />
-                    </Grid>
-                  </Border>
-                  <ItemsControl ItemsSource="{Binding RevisionLines}">
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate>
-                        <Border Classes="tableRow">
-                          <Grid ColumnDefinitions="38,100,100,100,*">
-                            <TextBlock Text="{Binding Sequence}" />
-                            <TextBlock Grid.Column="1" Text="{Binding Date}" />
-                            <TextBlock Grid.Column="2" Text="{Binding Before}" />
-                            <TextBlock Grid.Column="3" Text="{Binding After}" FontWeight="SemiBold" />
-                            <TextBlock Grid.Column="4" Text="{Binding Reason}" TextWrapping="Wrap" />
-                          </Grid>
-                        </Border>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                </StackPanel>
-              </StackPanel>
-            </Border>
-          </StackPanel>
-        </ScrollViewer>
+        <views:QuotationsView DataContext="{Binding Quotations}" />
       </TabItem>
     </TabControl>
     <Border Grid.Row="3" Padding="20,9" Background="#DFEBE9">

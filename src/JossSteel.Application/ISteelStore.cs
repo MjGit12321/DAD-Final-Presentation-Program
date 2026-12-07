@@ -1,0 +1,26 @@
+using JossSteel.Domain;
+
+namespace JossSteel.Application;
+
+public interface ISteelStore
+{
+    Task InitializeAsync();
+    Task<List<Customer>> CustomersAsync();
+    Task<List<Project>> ProjectsAsync();
+    Task<int> AddCustomerAsync(Customer customer);
+    Task<int> AddProjectAsync(Project project);
+    Task<List<Material>> MaterialsAsync();
+    Task SetPriceAsync(int id, long price);
+    Task<int> AddMaterialAsync(Material material);
+    Task<bool> ProjectExistsAsync(int projectId);
+    Task<Estimate> SaveEstimateAsync(int projectId, Func<IReadOnlyList<Material>, Estimate> prepare);
+    Task<List<Estimate>> EstimatesAsync(int projectId);
+    Task<List<Quotation>> QuotationsAsync(int projectId);
+    Task<Quotation> SaveQuotationAsync(int projectId, int estimateId, Func<Estimate, Quotation> prepare);
+    Task ReviseQuotationAsync(int quotationId, Func<Quotation, QuotationRevision> prepare);
+}
+
+public interface ISampleWorkspace
+{
+    Task PopulateAsync();
+}

@@ -1,0 +1,75 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="JossSteel.Desktop.Views.QuotationsView"
+             x:CompileBindings="False">
+  <ScrollViewer>
+    <StackPanel Margin="2,12,8,12" Spacing="14">
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="section" Text="Prepare a quotation" />
+          <TextBlock Classes="caption" Text="Source estimate and initial quotation amount" />
+          <ComboBox AutomationProperties.Name="Source estimate" ItemsSource="{Binding Source.Estimates}" SelectedItem="{Binding Source.SelectedEstimate}" HorizontalAlignment="Stretch" />
+          <TextBlock Text="{Binding Source.SavedEstimateSummary}" TextWrapping="Wrap" />
+          <Button Classes="accent" Content="Save quotation" Command="{Binding CreateQuotationCommand}" />
+        </StackPanel>
+      </Border>
+      <Border Classes="card">
+        <StackPanel Spacing="9">
+          <TextBlock Classes="section" Text="Revise a quotation" />
+          <ComboBox AutomationProperties.Name="Quotation" ItemsSource="{Binding Quotations}" SelectedItem="{Binding SelectedQuotation}" HorizontalAlignment="Stretch" />
+          <TextBlock Text="This project has no saved quotations." Classes="caption" IsVisible="{Binding !HasQuotation}" />
+          <Border Classes="tableHeader" IsVisible="{Binding HasQuotation}" Padding="12,10">
+            <Grid ColumnDefinitions="*,*,*">
+              <StackPanel Spacing="3"><TextBlock Text="Source" Classes="caption" /><TextBlock Text="{Binding QuotationSource}" Classes="metric" /></StackPanel>
+              <StackPanel Grid.Column="1" Spacing="3"><TextBlock Text="Original amount" Classes="caption" /><TextBlock Text="{Binding QuotationOriginal}" Classes="metric" /></StackPanel>
+              <StackPanel Grid.Column="2" Spacing="3"><TextBlock Text="Current amount" Classes="caption" /><TextBlock Text="{Binding QuotationCurrent}" Classes="metric" /></StackPanel>
+            </Grid>
+          </Border>
+          <Grid ColumnDefinitions="150,*">
+            <StackPanel Margin="0,0,10,0" Spacing="3">
+              <TextBlock Classes="caption" Text="Discount (PHP)" />
+              <TextBox AutomationProperties.Name="Discount" Text="{Binding Discount}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="3">
+              <TextBlock Classes="caption" Text="Revision reason" />
+              <TextBox AutomationProperties.Name="Revision reason" Text="{Binding Reason}" />
+            </StackPanel>
+          </Grid>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Preview discount" Command="{Binding PreviewDiscountCommand}" />
+            <Button Classes="accent" Content="Save revision" Command="{Binding SaveDiscountCommand}" />
+          </StackPanel>
+          <TextBlock Text="{Binding DiscountPreview}" FontWeight="SemiBold" />
+          <StackPanel IsVisible="{Binding HasQuotation}" Spacing="7">
+            <TextBlock Classes="section" Text="Revision history" Margin="0,8,0,0" />
+            <TextBlock Classes="caption" Text="No revisions saved." IsVisible="{Binding !HasRevisions}" />
+            <Border Classes="tableHeader" IsVisible="{Binding HasRevisions}">
+              <Grid ColumnDefinitions="38,100,100,100,*">
+                <TextBlock Text="#" />
+                <TextBlock Grid.Column="1" Text="Date" />
+                <TextBlock Grid.Column="2" Text="Previous" />
+                <TextBlock Grid.Column="3" Text="Revised" />
+                <TextBlock Grid.Column="4" Text="Reason" />
+              </Grid>
+            </Border>
+            <ItemsControl ItemsSource="{Binding RevisionLines}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Classes="tableRow">
+                    <Grid ColumnDefinitions="38,100,100,100,*">
+                      <TextBlock Text="{Binding Sequence}" />
+                      <TextBlock Grid.Column="1" Text="{Binding Date}" />
+                      <TextBlock Grid.Column="2" Text="{Binding Before}" />
+                      <TextBlock Grid.Column="3" Text="{Binding After}" FontWeight="SemiBold" />
+                      <TextBlock Grid.Column="4" Text="{Binding Reason}" TextWrapping="Wrap" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

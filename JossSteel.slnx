@@ -1,6 +1,8 @@
 <Solution>
   <Folder Name="/src/">
-    <Project Path="src/JossSteel.Core/JossSteel.Core.csproj" />
+    <Project Path="src/JossSteel.Domain/JossSteel.Domain.csproj" />
+    <Project Path="src/JossSteel.Application/JossSteel.Application.csproj" />
+    <Project Path="src/JossSteel.Infrastructure/JossSteel.Infrastructure.csproj" />
     <Project Path="src/JossSteel.Desktop/JossSteel.Desktop.csproj" />
   </Folder>
   <Folder Name="/tests/">

@@ -47,11 +47,12 @@ public partial class App : Avalonia.Application
     {
         var services = new ServiceCollection();
         services.AddDbContextFactory<SteelDb>(options => options.UseSqlite(SteelDb.ConnectionString(path)));
+        services.AddSingleton<ISteelStore, SqliteSteelStore>();
         services.AddSingleton<ISteelRules, ProvisionalSteelRules>();
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<EstimateCalculator>();
         services.AddSingleton<SteelService>();
-        services.AddSingleton<SampleWorkspace>();
+        services.AddSingleton<ISampleWorkspace, SampleWorkspace>();
         services.AddSingleton(new DatabaseLocation(path, isSample));
         services.AddSingleton<MainViewModel>();
         var provider = services.BuildServiceProvider();

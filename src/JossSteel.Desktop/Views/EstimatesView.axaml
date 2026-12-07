@@ -1,0 +1,76 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="JossSteel.Desktop.Views.EstimatesView"
+             x:CompileBindings="False">
+  <UserControl.Resources>
+    <DataTemplate x:Key="CostRowTemplate">
+      <Border Classes="tableRow">
+        <Grid ColumnDefinitions="*,100,110,116">
+          <TextBlock Text="{Binding Material}" TextWrapping="Wrap" Margin="0,0,8,0" />
+          <TextBlock Grid.Column="1" Text="{Binding Quantity}" TextAlignment="Right" />
+          <TextBlock Grid.Column="2" Text="{Binding UnitPrice}" TextAlignment="Right" />
+          <TextBlock Grid.Column="3" Text="{Binding Amount}" TextAlignment="Right" FontWeight="SemiBold" />
+        </Grid>
+      </Border>
+    </DataTemplate>
+  </UserControl.Resources>
+  <ScrollViewer>
+    <StackPanel Margin="2,12,8,12" Spacing="14">
+      <Border Classes="card">
+        <StackPanel Spacing="9">
+          <TextBlock Classes="section" Text="Prepare a cost estimate" />
+          <Grid ColumnDefinitions="*,*,*,*,*">
+            <StackPanel Margin="0,0,8,0" Spacing="3"><TextBlock Classes="caption" Text="Height (m)" /><TextBox AutomationProperties.Name="Height" Text="{Binding Height}" /></StackPanel>
+            <StackPanel Grid.Column="1" Margin="0,0,8,0" Spacing="3"><TextBlock Classes="caption" Text="Width (m)" /><TextBox AutomationProperties.Name="Width" Text="{Binding Width}" /></StackPanel>
+            <StackPanel Grid.Column="2" Margin="0,0,8,0" Spacing="3"><TextBlock Classes="caption" Text="Labor (PHP)" /><TextBox AutomationProperties.Name="Labor" Text="{Binding Labor}" /></StackPanel>
+            <StackPanel Grid.Column="3" Margin="0,0,8,0" Spacing="3"><TextBlock Classes="caption" Text="Other expenses (PHP)" /><TextBox AutomationProperties.Name="Other expenses" Text="{Binding Expenses}" /></StackPanel>
+            <StackPanel Grid.Column="4" Spacing="3"><TextBlock Classes="caption" Text="Markup (%)" /><TextBox AutomationProperties.Name="Markup" Text="{Binding Markup}" /></StackPanel>
+          </Grid>
+          <TextBlock Classes="caption" Text="Requested extra material and quantity" />
+          <Grid ColumnDefinitions="*,90,Auto,Auto">
+            <ComboBox AutomationProperties.Name="Extra material" ItemsSource="{Binding Catalog.Materials}" SelectedItem="{Binding ExtraMaterial}" HorizontalAlignment="Stretch" />
+            <TextBox Grid.Column="1" Margin="8,0" AutomationProperties.Name="Extra quantity" Text="{Binding Quantity}" />
+            <Button Grid.Column="2" Content="Add extra" Command="{Binding AddExtraCommand}" />
+            <Button Grid.Column="3" Margin="8,0,0,0" Content="Remove selected" Command="{Binding RemoveExtraCommand}" />
+          </Grid>
+          <ListBox AutomationProperties.Name="Draft extras" ItemsSource="{Binding ExtraDescriptions}" SelectedItem="{Binding SelectedExtra}" MaxHeight="120" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Preview estimate" Command="{Binding PreviewEstimateCommand}" />
+            <Button Classes="accent" Content="Save estimate" Command="{Binding SaveEstimateCommand}" />
+          </StackPanel>
+          <StackPanel IsVisible="{Binding HasPreview}" Spacing="5">
+            <Border Classes="tableHeader">
+              <Grid ColumnDefinitions="*,100,110,116">
+                <TextBlock Text="Preview material" FontWeight="SemiBold" />
+                <TextBlock Grid.Column="1" Text="Quantity" TextAlignment="Right" />
+                <TextBlock Grid.Column="2" Text="Unit price" TextAlignment="Right" />
+                <TextBlock Grid.Column="3" Text="Line total" TextAlignment="Right" />
+              </Grid>
+            </Border>
+            <ItemsControl ItemsSource="{Binding PreviewLines}" ItemTemplate="{StaticResource CostRowTemplate}" />
+            <TextBlock Text="{Binding EstimateSummary}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="section" Text="Saved estimates" />
+          <ComboBox AutomationProperties.Name="Saved estimate" ItemsSource="{Binding Estimates}" SelectedItem="{Binding SelectedEstimate}" HorizontalAlignment="Stretch" />
+          <TextBlock Text="This project has no saved estimates." Classes="caption" IsVisible="{Binding !HasSavedEstimate}" />
+          <StackPanel IsVisible="{Binding HasSavedEstimate}" Spacing="5">
+            <Border Classes="tableHeader">
+              <Grid ColumnDefinitions="*,100,110,116">
+                <TextBlock Text="Saved material" FontWeight="SemiBold" />
+                <TextBlock Grid.Column="1" Text="Quantity" TextAlignment="Right" />
+                <TextBlock Grid.Column="2" Text="Unit price" TextAlignment="Right" />
+                <TextBlock Grid.Column="3" Text="Line total" TextAlignment="Right" />
+              </Grid>
+            </Border>
+            <ItemsControl ItemsSource="{Binding SavedLines}" ItemTemplate="{StaticResource CostRowTemplate}" />
+            <TextBlock Text="{Binding SavedEstimateSummary}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

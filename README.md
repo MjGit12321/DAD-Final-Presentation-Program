@@ -28,6 +28,8 @@ For a workflow review, start with **Bakery storefront** to compare the saved bil
 3. In **Estimates**, enter dimensions in metres, labor and expenses in pesos, and markup as a percentage. Add any requested extras, preview the costing, then save it. The saved estimate retains its item quantities and original unit prices.
 4. In **Quotations**, select the saved estimate and review its total before saving a quotation. To revise it, enter a peso discount and reason, preview the result, and save. The updated amount and history entry commit together.
 
+The final mini-system captures project requirements through dimensions and requested extras. Changing projects clears the estimate draft. Changing quotations clears the discount draft. Reloading the same project or quotation keeps its draft inputs. A changed quotation total or revision invalidates its previous discount preview.
+
 ## Build, test, and publish
 
 Development requires the .NET 10 SDK and access to the NuGet packages referenced in the solution. Run from the repository root.
@@ -40,10 +42,12 @@ dotnet run --project src/JossSteel.Desktop
 dotnet publish src/JossSteel.Desktop -c Release -r win-x64 --self-contained true -o release/win-x64
 ```
 
-The solution separates Avalonia Views and MVVM ViewModels from the application services and EF Core persistence in the core project. The design-time EF factory supports migration tooling. After changing the model, use a matching `dotnet-ef` 10.x tool and generate a new migration from the repository root.
+The Domain project holds the seven entities. Application owns the workflow rules and persistence contracts. Infrastructure implements those contracts with EF Core and SQLite and owns the migrations. Desktop wires the dependencies and provides separate Avalonia Views and ViewModels for Projects, Material Catalog, Estimates, and Quotations. The main window coordinates the active project and refreshes its saved records.
+
+The existing initial migration retains its original ID, so moving it to Infrastructure does not create a new migration for existing databases. After changing the model, use a matching `dotnet-ef` 10.x tool and generate a new migration from the repository root.
 
 ```powershell
-dotnet ef migrations add MigrationName --project src/JossSteel.Core --output-dir Persistence/Migrations
+dotnet ef migrations add MigrationName --project src/JossSteel.Infrastructure --output-dir Persistence/Migrations
 ```
 
 See [the ERD](docs/ERD.md) for schema relationships and [the verification record](docs/VERIFICATION.md) for acceptance and release results. The app uses local storage and requires no external service.

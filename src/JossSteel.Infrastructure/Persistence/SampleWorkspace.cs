@@ -1,11 +1,11 @@
 using JossSteel.Domain;
-using JossSteel.Persistence;
+using JossSteel.Application;
 using Microsoft.EntityFrameworkCore;
 
-namespace JossSteel.Application;
+namespace JossSteel.Persistence;
 
 public sealed class SampleWorkspace(IDbContextFactory<SteelDb> factory, EstimateCalculator calculator,
-    ISteelRules rules, TimeProvider clock)
+    ISteelRules rules, TimeProvider clock) : ISampleWorkspace
 {
     public async Task PopulateAsync()
     {

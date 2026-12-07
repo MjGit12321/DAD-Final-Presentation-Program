@@ -1,0 +1,86 @@
+using JossSteel.Domain;
+
+namespace JossSteel.Application;
+
+public sealed class SteelService(ISteelStore store, EstimateCalculator calculator, ISteelRules rules, TimeProvider clock)
+{
+    public Task InitializeAsync() => store.InitializeAsync();
+    public Task<List<Customer>> CustomersAsync() => store.CustomersAsync();
+    public Task<List<Project>> ProjectsAsync() => store.ProjectsAsync();
+    public Task<List<Material>> MaterialsAsync() => store.MaterialsAsync();
+    public Task<List<Estimate>> EstimatesAsync(int projectId) => store.EstimatesAsync(projectId);
+    public Task<List<Quotation>> QuotationsAsync(int projectId) => store.QuotationsAsync(projectId);
+
+    public Task<int> AddCustomerAsync(string name) =>
+        store.AddCustomerAsync(new Customer { Name = Required(name, "Customer name", 120) });
+
+    public Task<int> AddProjectAsync(int customerId, string name) =>
+        store.AddProjectAsync(new Project { CustomerId = customerId, Name = Required(name, "Project name", 120) });
+
+    public Task SetPriceAsync(int id, decimal price) => store.SetPriceAsync(id, Money.FromPesos(price, "Unit price"));
+
+    public Task<int> AddMaterialAsync(string code, string name, string unit, decimal price) =>
+        store.AddMaterialAsync(new Material
+        {
+            Code = Required(code, "Material code", 24).ToUpperInvariant(), Name = Required(name, "Material name", 100),
+            Unit = Required(unit, "Unit", 20), UnitPriceCents = Money.FromPesos(price, "Unit price")
+        });
+
+    public async Task<Estimate> PreviewEstimateAsync(EstimateInput input)
+    {
+        if (!await store.ProjectExistsAsync(input.ProjectId))
+            throw new BusinessRuleException("Select an existing project.");
+        return calculator.Calculate(input, await store.MaterialsAsync());
+    }
+
+    public Task<Estimate> SaveEstimateAsync(EstimateInput input, Estimate reviewed) =>
+        store.SaveEstimateAsync(input.ProjectId, catalog =>
+        {
+            var estimate = calculator.Calculate(input, catalog);
+            if (reviewed.ProjectId != input.ProjectId || reviewed.HeightMetres != input.Height ||
+                reviewed.WidthMetres != input.Width || reviewed.LaborCents != estimate.LaborCents ||
+                reviewed.ExpensesCents != estimate.ExpensesCents || reviewed.MarkupPercent != input.MarkupPercent ||
+                reviewed.RuleSet != estimate.RuleSet || reviewed.TotalCents != estimate.TotalCents ||
+                !reviewed.Lines.Select(LineValues).SequenceEqual(estimate.Lines.Select(LineValues)))
+                throw new BusinessRuleException("The estimate or catalog changed. Preview the current amounts before saving.");
+            estimate.CreatedUtc = clock.GetUtcNow().UtcDateTime;
+            return estimate;
+        });
+
+    public Task<Quotation> CreateQuotationAsync(int projectId, int estimateId) =>
+        store.SaveQuotationAsync(projectId, estimateId, estimate => new Quotation
+        {
+            EstimateId = estimate.Id, OriginalCents = estimate.TotalCents, CurrentCents = estimate.TotalCents,
+            CreatedUtc = clock.GetUtcNow().UtcDateTime
+        });
+
+    public long PreviewDiscount(Quotation quote, decimal discount, string reason)
+    {
+        Required(reason, "Revision reason", 250);
+        return rules.DiscountedTotal(quote.CurrentCents, discount);
+    }
+
+    public Task ReviseQuotationAsync(int quotationId, int reviewedVersion, decimal discount, string reason) =>
+        store.ReviseQuotationAsync(quotationId, quote =>
+        {
+            if (quote.RevisionNumber != reviewedVersion)
+                throw new BusinessRuleException("The quotation changed. Reload it and preview the discount again.");
+            return new QuotationRevision
+            {
+                QuotationId = quote.Id, Number = quote.RevisionNumber + 1, PreviousCents = quote.CurrentCents,
+                NewCents = PreviewDiscount(quote, discount, reason),
+                CreatedUtc = clock.GetUtcNow().UtcDateTime, Reason = reason.Trim()
+            };
+        });
+
+    private static (int, string, string, bool, decimal, long, long) LineValues(EstimateLine line) =>
+        (line.MaterialId, line.Name, line.Unit, line.IsExtra, line.Quantity, line.UnitPriceCents, line.TotalCents);
+
+    private static string Required(string value, string field, int max)
+    {
+        value = value.Trim();
+        if (value.Length == 0 || value.Length > max)
+            throw new BusinessRuleException($"{field} must contain 1–{max} characters.");
+        return value;
+    }
+}

@@ -1,0 +1,34 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="JossSteel.Desktop.Views.MaterialCatalogView"
+             x:CompileBindings="False">
+  <ScrollViewer>
+    <Grid ColumnDefinitions="*,*" Margin="2,12,8,12">
+      <Border Classes="card" Margin="0,0,8,0" VerticalAlignment="Top">
+        <StackPanel Spacing="9">
+          <TextBlock Classes="section" Text="Update a unit price" />
+          <TextBlock Classes="caption" Text="Material" />
+          <ComboBox AutomationProperties.Name="Catalog material" ItemsSource="{Binding Materials}" SelectedItem="{Binding SelectedMaterial}" HorizontalAlignment="Stretch" />
+          <TextBlock Classes="caption" Text="Unit price (PHP)" />
+          <TextBox AutomationProperties.Name="Unit price" Text="{Binding UnitPrice}" />
+          <Button Classes="accent" Content="Save price" Command="{Binding SavePriceCommand}" />
+          <TextBlock Classes="caption" Text="Price changes apply to future estimates." />
+        </StackPanel>
+      </Border>
+      <Border Grid.Column="1" Classes="card" Margin="8,0,0,0" VerticalAlignment="Top">
+        <StackPanel Spacing="9">
+          <TextBlock Classes="section" Text="Add a material" />
+          <TextBlock Classes="caption" Text="Code" />
+          <TextBox AutomationProperties.Name="Material code" Text="{Binding MaterialCode}" />
+          <TextBlock Classes="caption" Text="Name" />
+          <TextBox AutomationProperties.Name="Material name" Text="{Binding MaterialName}" />
+          <TextBlock Classes="caption" Text="Unit" />
+          <TextBox AutomationProperties.Name="Material unit" Text="{Binding MaterialUnit}" />
+          <TextBlock Classes="caption" Text="Unit price (PHP)" />
+          <TextBox AutomationProperties.Name="New material price" Text="{Binding NewMaterialPrice}" />
+          <Button Content="Add material" Command="{Binding AddMaterialCommand}" />
+        </StackPanel>
+      </Border>
+    </Grid>
+  </ScrollViewer>
+</UserControl>
