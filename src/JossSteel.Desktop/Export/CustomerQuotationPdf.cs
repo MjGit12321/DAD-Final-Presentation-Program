@@ -68,14 +68,16 @@ public static class CustomerQuotationPdf
         {
             canvas = recorder.BeginRecording(SKRect.Create(PageWidth, contentBound));
             Box(margin, margin, right - margin, 66, navy);
-            // Fit the supplied logo without cropping or changing its proportions.
+            // Crop the supplied image's white margins so the complete artwork fills the logo area.
+            var logoCrop = new SKRect(logo.Width * 0.065f, logo.Height * 0.055f,
+                logo.Width * 0.97f, logo.Height * 0.915f);
             canvas.DrawRect(margin + 10, margin + 9, 65, 48, white);
-            var logoScale = Math.Min(65f / logo.Width, 48f / logo.Height);
-            var logoWidth = logo.Width * logoScale;
-            var logoHeight = logo.Height * logoScale;
+            var logoScale = Math.Min(65f / logoCrop.Width, 48f / logoCrop.Height);
+            var logoWidth = logoCrop.Width * logoScale;
+            var logoHeight = logoCrop.Height * logoScale;
             var logoBounds = SKRect.Create(margin + 10 + (65 - logoWidth) / 2,
                 margin + 9 + (48 - logoHeight) / 2, logoWidth, logoHeight);
-            canvas.DrawImage(logo, logoBounds, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None));
+            canvas.DrawImage(logo, logoCrop, logoBounds, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None));
             Center("JOSS STEEL", margin + 85, right - margin - 95, margin + 29, company, white);
             Center("FABRICATION SERVICES", margin + 85, right - margin - 95, margin + 51, title, white);
             Box(margin, margin + 66, right - margin, 25);
