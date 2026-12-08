@@ -39,8 +39,19 @@ public sealed class SteelService(ISteelStore store, EstimateCalculator calculato
         });
     }
 
-    public Task<int> AddProjectAsync(int customerId, string name) =>
-        store.AddProjectAsync(new Project { CustomerId = customerId, Name = Required(name, "Project name", 120) });
+    public Task<int> AddProjectAsync(int customerId, string name, string address = "", string company = "")
+    {
+        address = address.Trim();
+        company = company.Trim();
+        if (address.Length > 250)
+            throw new BusinessRuleException("Project address must contain at most 250 characters.");
+        if (company.Length > 120)
+            throw new BusinessRuleException("Company must contain at most 120 characters.");
+        return store.AddProjectAsync(new Project
+        {
+            CustomerId = customerId, Name = Required(name, "Project name", 120), Address = address, Company = company
+        });
+    }
 
     public Task SetPriceAsync(int id, decimal price) => store.SetPriceAsync(id, Money.FromPesos(price, "Unit price"));
 

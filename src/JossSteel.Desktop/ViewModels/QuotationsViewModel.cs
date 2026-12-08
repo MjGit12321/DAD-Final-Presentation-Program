@@ -53,7 +53,7 @@ public partial class QuotationsViewModel(MainViewModel workspace) : ObservableOb
             estimate.Lines.Select(line => new CustomerQuotationMaterial(line.Name,
                 $"{line.Quantity:0.###} {line.Unit}")).ToArray(), quote.CurrentCents,
             DateTime.SpecifyKind(SelectedRecord?.SavedUtc ?? quote.CreatedUtc, DateTimeKind.Utc).ToLocalTime().AddDays(7).ToString("MMM dd, yyyy"),
-            QuoteName(quote));
+            QuoteName(quote), project.Address, project.Company);
         try
         {
             if (await save(document))

@@ -7,7 +7,7 @@ namespace JossSteel.Desktop.Export;
 public sealed record CustomerQuotationMaterial(string Description, string Quantity);
 public sealed record CustomerQuotationDocument(string Number, string Date, int Revision, string Customer,
     string PhoneNumber, string Email, string Project, string Dimensions,
-    IReadOnlyList<CustomerQuotationMaterial> Materials, long TotalCents, string ValidUntil, string RecordName);
+    IReadOnlyList<CustomerQuotationMaterial> Materials, long TotalCents, string ValidUntil, string RecordName, string Address = "", string Company = "");
 public sealed record RenderedQuotationPdf(byte[] PdfBytes, IReadOnlyList<byte[]> PreviewPages);
 
 public static class CustomerQuotationPdf
@@ -49,7 +49,7 @@ public static class CustomerQuotationPdf
         const float margin = 42, right = PageWidth - margin;
         // This conservative text-derived recording bound avoids clipping before fitting the complete form.
         var textLength = (long)quotation.Customer.Length + quotation.PhoneNumber.Length + quotation.Email.Length +
-            quotation.Project.Length + quotation.Dimensions.Length + quotation.Materials.Sum(m => (long)m.Description.Length + m.Quantity.Length + 16);
+            quotation.Project.Length + quotation.Address.Length + quotation.Company.Length + quotation.Dimensions.Length + quotation.Materials.Sum(m => (long)m.Description.Length + m.Quantity.Length + 16);
         var contentBound = PageHeight + 24f * (textLength + 2048);
         float[] columns = [margin, margin + 50, margin + 140, right - 166, right - 83, right];
         SKCanvas canvas = null!;
@@ -100,9 +100,13 @@ public static class CustomerQuotationPdf
         }
         void TableHeader()
         {
-            Box(margin, y, right - margin, 26);
-            Center("MANUAL ROLL UP DOOR", margin, right - margin, y + 18, bold, ink);
-            y += 26;
+            var projectHeading = $"{quotation.Project.Trim()} MANUAL ROLL UP DOOR".Trim();
+            var headingLines = Wrap(projectHeading, bold, right - margin - 20).ToArray();
+            var headingHeight = Math.Max(26, headingLines.Length * 14 + 12);
+            Box(margin, y, right - margin, headingHeight);
+            for (var i = 0; i < headingLines.Length; i++)
+                Center(headingLines[i], margin, right - margin, y + 18 + i * 14, bold, ink);
+            y += headingHeight;
             string[][] headings = [["QTY"], ["UNIT"], ["ITEM'S DESCRIPTION"], ["UNIT PRICE", "(PHP)"], ["AMOUNT", "(PHP)"]];
             for (var col = 0; col < 5; col++)
             {
@@ -117,15 +121,14 @@ public static class CustomerQuotationPdf
             BeginLayout();
             InfoRow("NAME", quotation.Customer, "DATE", quotation.Date);
             InfoRow("CONTACT", quotation.PhoneNumber, "PROJECT", quotation.Project);
-            InfoRow("ADDRESS", "", "VALID UNTIL", quotation.ValidUntil);
-            InfoRow("COMPANY", "", "CONTROL NO.", quotation.Number);
+            InfoRow("ADDRESS", quotation.Address, "VALID UNTIL", quotation.ValidUntil);
+            InfoRow("COMPANY", quotation.Company, "CONTROL NO.", quotation.Number);
             if (!string.IsNullOrWhiteSpace(quotation.Email)) InfoRow("EMAIL", quotation.Email, "", "");
             y += 14;
 
             // Match the company sample: one complete set, with specifications inside its description cell.
             var descriptionWidth = columns[3] - columns[2] - 20;
             var description = new List<(string Text, bool Heading, float Gap)>();
-            foreach (var line in Wrap(quotation.Project, bold, descriptionWidth)) description.Add((line, true, 0));
             foreach (var line in Wrap(quotation.Dimensions, body, descriptionWidth)) description.Add((line, false, 0));
             if (quotation.Materials.Count > 0)
             {

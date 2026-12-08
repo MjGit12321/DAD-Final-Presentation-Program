@@ -104,6 +104,8 @@ public sealed class InputValidation : AvaloniaObject
 
     private static string? Check(string rule, string text, object? context)
     {
+        if (rule == "Address") return text.Length <= 250 ? null : "Use at most 250 characters.";
+        if (rule == "Company") return text.Length <= 120 ? null : "Use at most 120 characters.";
         if (rule == "ChangeReason" && context is EstimatesViewModel draft && !draft.RequiresChangeReason && text.Length == 0)
             return null;
         if (text.Length == 0) return "This field is required.";

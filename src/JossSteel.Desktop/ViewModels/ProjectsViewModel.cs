@@ -39,6 +39,8 @@ public partial class ProjectsViewModel(MainViewModel workspace) : ObservableObje
     [ObservableProperty] private string customerPhoneNumber = "";
     [ObservableProperty] private string customerEmail = "";
     [ObservableProperty] private string projectName = "";
+    [ObservableProperty] private string projectAddress = "";
+    [ObservableProperty] private string projectCompany = "";
     [ObservableProperty] private string projectFilter = "";
     [ObservableProperty] private IReadOnlyList<Choice<Customer>> customers = [];
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasProjects))] private IReadOnlyList<Choice<Project>> projects = [];
@@ -53,7 +55,7 @@ public partial class ProjectsViewModel(MainViewModel workspace) : ObservableObje
     {
         if (refreshingCustomers || oldValue?.Value.Id == newValue?.Value.Id)
             return;
-        ProjectName = "";
+        ProjectName = ProjectAddress = ProjectCompany = "";
         FilterProjects();
     }
 
@@ -86,8 +88,8 @@ public partial class ProjectsViewModel(MainViewModel workspace) : ObservableObje
     private Task AddProjectAsync() => workspace.RunAsync(async () =>
     {
         var id = await workspace.Service.AddProjectAsync(
-            SelectedCustomer?.Value.Id ?? throw new BusinessRuleException("Select a customer."), ProjectName);
-        ProjectName = "";
+            SelectedCustomer?.Value.Id ?? throw new BusinessRuleException("Select a customer."), ProjectName, ProjectAddress, ProjectCompany);
+        ProjectName = ProjectAddress = ProjectCompany = "";
         ProjectFilter = "";
         await ReloadAsync(projectId: id);
         await workspace.LoadProjectRecordsAsync();
@@ -134,7 +136,7 @@ public partial class ProjectsViewModel(MainViewModel workspace) : ObservableObje
         }
         if (previousCustomerId != SelectedCustomer?.Value.Id)
         {
-            ProjectName = "";
+            ProjectName = ProjectAddress = ProjectCompany = "";
         }
         allProjects = await workspace.Service.ProjectsAsync();
         AllProjectChoices = allProjects.Select(p => new Choice<Project>(p, $"{p.Name} — {p.Customer.Name}"))

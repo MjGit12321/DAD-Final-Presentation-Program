@@ -14,6 +14,8 @@ public sealed class Project
     public int CustomerId { get; set; }
     public Customer Customer { get; set; } = null!;
     public string Name { get; set; } = "";
+    public string Address { get; set; } = "";
+    public string Company { get; set; } = "";
     public int NextDraftNumber { get; set; } = 1;
     public int NextQuotationNumber { get; set; } = 1;
 }

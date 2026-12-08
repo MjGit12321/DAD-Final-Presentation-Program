@@ -16,6 +16,25 @@
                          IsVisible="{Binding Tag.HasError, ElementName=ValidatedField12}"
                          Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
             </StackPanel>
+        <TextBlock Text="Company (optional)" Classes="formLabel" />
+        <StackPanel Spacing="4">
+          <TextBox x:Name="ProjectCompanyInput" validation:InputValidation.Rule="Company"
+                   Text="{Binding ProjectCompany, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                   PlaceholderText="Enter company name" MaxLength="120" AutomationProperties.Name="Project company (optional)" />
+          <TextBlock Text="{Binding Tag.Error, ElementName=ProjectCompanyInput}"
+                     IsVisible="{Binding Tag.HasError, ElementName=ProjectCompanyInput}"
+                     Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+        </StackPanel>
+        <TextBlock Text="Project address" Classes="formLabel" />
+        <StackPanel Spacing="4">
+          <TextBox x:Name="ProjectAddressInput" validation:InputValidation.Rule="Address"
+                   Text="{Binding ProjectAddress, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                   PlaceholderText="Enter project / installation address" AcceptsReturn="True" TextWrapping="Wrap"
+                   MinHeight="76" MaxLength="250" AutomationProperties.Name="Project address" />
+          <TextBlock Text="{Binding Tag.Error, ElementName=ProjectAddressInput}"
+                     IsVisible="{Binding Tag.HasError, ElementName=ProjectAddressInput}"
+                     Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+        </StackPanel>
       </StackPanel>
     </DataTemplate>
   </UserControl.Resources>
