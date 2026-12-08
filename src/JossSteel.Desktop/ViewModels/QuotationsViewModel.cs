@@ -2,24 +2,27 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using JossSteel.Application;
 using JossSteel.Domain;
+using JossSteel.Desktop.Export;
 
 namespace JossSteel.Desktop.ViewModels;
 
 public sealed record RevisionRow(string Sequence, string Date, string Before, string After, string Reason);
 public sealed record QuotationDetails(string Number, string Status, string Date, string Project, string Customer,
     string Dimensions, IReadOnlyList<CostRow> Materials, string Labor, string Expenses, string Markup, bool HasEstimate,
-    string PhoneNumber, string Email, string SlatCount);
+    string PhoneNumber, string Email, string SlatCount, string CoverSlatCount, string CalculatedTotal);
 
 public partial class QuotationsViewModel(MainViewModel workspace) : ObservableObject
 {
+    private MainViewModel Workspace => workspace;
     public EstimatesViewModel Source => workspace.Estimates;
     public string QuotationCount => $"{Quotations.Count} {(Quotations.Count == 1 ? "quotation" : "quotations")}";
     public bool HasQuotation => SelectedQuotation is not null;
+    public bool CanSavePdf => HasQuotation && Details?.HasEstimate == true;
     public bool HasRevisions => RevisionLines.Count > 0;
     private (int Id, int Version, decimal Discount, string Reason)? reviewedDiscount;
     private bool refreshingChoices;
 
-    [ObservableProperty] private QuotationDetails? details;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanSavePdf))] private QuotationDetails? details;
 
     [ObservableProperty] private string discount = "";
     [ObservableProperty] private string reason = "";
@@ -29,7 +32,37 @@ public partial class QuotationsViewModel(MainViewModel workspace) : ObservableOb
     [ObservableProperty] private string discountPreview = "";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasRevisions))] private IReadOnlyList<RevisionRow> revisionLines = [];
     [ObservableProperty, NotifyPropertyChangedFor(nameof(QuotationCount))] private IReadOnlyList<Choice<Quotation>> quotations = [];
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasQuotation))] private Choice<Quotation>? selectedQuotation;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasQuotation), nameof(CanSavePdf))] private Choice<Quotation>? selectedQuotation;
+
+    internal Task SaveCustomerPdfAsync(Func<CustomerQuotationDocument, Task<bool>> save) => workspace.RunAsync(async () =>
+    {
+        var quote = SelectedQuotation?.Value ?? throw new BusinessRuleException("Select a saved quotation.");
+        var project = workspace.Projects.SelectedProject?.Value ?? throw new BusinessRuleException("Select a project.");
+        var estimate = Source.Estimates.FirstOrDefault(e => e.Value.Id == quote.EstimateId)?.Value
+            ?? throw new BusinessRuleException("The quotation's estimate is unavailable. Reload the project records.");
+        if (estimate.ProjectId != project.Id)
+            throw new BusinessRuleException("Reload the project records before exporting this quotation.");
+
+        // Copy only approved customer fields from saved records; internal costs never reach the PDF renderer.
+        var document = new CustomerQuotationDocument(
+            $"Q-{quote.CreatedUtc:yyyy}-{quote.Id:D3}",
+            DateTime.SpecifyKind(quote.CreatedUtc, DateTimeKind.Utc).ToLocalTime().ToString("MMM dd, yyyy"),
+            quote.RevisionNumber, project.Customer.Name, project.Customer.PhoneNumber, project.Customer.Email,
+            project.Name, $"{estimate.WidthMetres:0.###} m wide × {estimate.HeightMetres:0.###} m high",
+            estimate.Lines.Select(line => new CustomerQuotationMaterial(line.Name,
+                $"{line.Quantity:0.###} {line.Unit}")).ToArray(), quote.CurrentCents,
+            DateTime.SpecifyKind(quote.CreatedUtc, DateTimeKind.Utc).ToLocalTime().AddDays(7).ToString("MMM dd, yyyy"),
+            QuoteName(quote));
+        try
+        {
+            if (await save(document))
+                workspace.Status = "Customer quotation PDF saved.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or InvalidOperationException)
+        {
+            throw new BusinessRuleException("Could not save the PDF. Check the destination and try again.");
+        }
+    });
 
     partial void OnSelectedQuotationChanged(Choice<Quotation>? oldValue, Choice<Quotation>? newValue)
     {
@@ -53,7 +86,7 @@ public partial class QuotationsViewModel(MainViewModel workspace) : ObservableOb
         var estimate = Source.Estimates.FirstOrDefault(e => e.Value.Id == quote?.EstimateId)?.Value;
         var project = workspace.Projects.SelectedProject?.Value;
         Details = quote is null ? null : new QuotationDetails(
-            $"Quotation #Q-{quote.CreatedUtc:yyyy}-{quote.Id:D3}",
+            QuoteName(quote),
             quote.RevisionNumber > 0 ? "Revised" : "Saved",
             DateTime.SpecifyKind(quote.CreatedUtc, DateTimeKind.Utc).ToLocalTime().ToString("MMM dd, yyyy"),
             project?.Name ?? "", project?.Customer.Name ?? "",
@@ -66,7 +99,9 @@ public partial class QuotationsViewModel(MainViewModel workspace) : ObservableOb
             estimate is not null,
             string.IsNullOrWhiteSpace(project?.Customer.PhoneNumber) ? "Not provided" : project.Customer.PhoneNumber,
             string.IsNullOrWhiteSpace(project?.Customer.Email) ? "Not provided" : project.Customer.Email,
-            estimate?.SlatCount is int slats ? $"{slats} slats (62 mm effective width)" : "Not recorded for this estimate");
+            estimate?.SlatCount is int slats ? $"{slats} slats" : "Not recorded",
+            estimate?.CoverSlatCount is int cover ? $"{cover} slats" : "Not recorded",
+            estimate is null ? "" : Money.Format(estimate.TotalCents));
     }
 
     [RelayCommand]
@@ -74,6 +109,16 @@ public partial class QuotationsViewModel(MainViewModel workspace) : ObservableOb
 
     [RelayCommand]
     private void NewEstimate() => workspace.ActiveTab = 1;
+
+    [RelayCommand]
+    private Task EditQuotationAsync() => workspace.RunAsync(() =>
+    {
+        var quote = SelectedQuotation?.Value ?? throw new BusinessRuleException("Select a quotation.");
+        var estimate = Source.Estimates.FirstOrDefault(e => e.Value.Id == quote.EstimateId)?.Value
+            ?? throw new BusinessRuleException("Reload the project records before editing this quotation.");
+        Source.OpenForEditing(estimate, quote);
+        return Task.CompletedTask;
+    });
 
     partial void OnDiscountChanged(string value) => InvalidateDiscount();
     partial void OnReasonChanged(string value) => InvalidateDiscount();
@@ -119,7 +164,7 @@ public partial class QuotationsViewModel(MainViewModel workspace) : ObservableOb
         try
         {
             Quotations = records.Select(q => new Choice<Quotation>(q,
-                $"Quotation #{q.Id} • {Money.Format(q.CurrentCents)}")).ToArray();
+                $"{QuoteName(q)} • {Money.Format(q.CurrentCents)}")).ToArray();
             SelectedQuotation = Quotations.FirstOrDefault(q => q.Value.Id == quotationId) ?? Quotations.FirstOrDefault();
         }
         finally
@@ -127,6 +172,7 @@ public partial class QuotationsViewModel(MainViewModel workspace) : ObservableOb
             refreshingChoices = false;
         }
         ApplySelection(previous, SelectedQuotation?.Value);
+        RefreshNamedRecords();
     }
 
     internal void ResetDraft()

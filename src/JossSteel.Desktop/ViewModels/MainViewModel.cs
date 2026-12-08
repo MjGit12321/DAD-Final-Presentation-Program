@@ -2,6 +2,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using JossSteel.Application;
+using JossSteel.Desktop.Settings;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,11 +21,12 @@ public partial class MainViewModel : ObservableObject
     private readonly DatabaseLocation location;
     private readonly ISampleWorkspace sampleWorkspace;
 
-    public MainViewModel(SteelService service, DatabaseLocation location, ISampleWorkspace sampleWorkspace)
+    public MainViewModel(SteelService service, DatabaseLocation location, ISampleWorkspace sampleWorkspace, AppearanceSettings? appearance = null)
     {
         Service = service;
         this.location = location;
         this.sampleWorkspace = sampleWorkspace;
+        Appearance = appearance ?? new AppearanceSettings();
         Projects = new ProjectsViewModel(this);
         Catalog = new MaterialCatalogViewModel(this);
         Estimates = new EstimatesViewModel(this);
@@ -36,20 +38,26 @@ public partial class MainViewModel : ObservableObject
     public MaterialCatalogViewModel Catalog { get; }
     public EstimatesViewModel Estimates { get; }
     public QuotationsViewModel Quotations { get; }
+    public AppearanceSettings Appearance { get; }
     public string DatabasePath => location.Path;
     public bool IsSample => location.IsSample;
     public string WorkspaceLabel => IsSample ? "Sample workspace · fictional data" : "Workshop workspace";
 
-    [ObservableProperty] private bool ready;
-    [ObservableProperty] private bool busy;
-    [ObservableProperty] private string status = "Opening database…";
+    public string DatabaseStatus => Busy ? "Working…" : Ready ? "Ready" : "Unavailable";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(DatabaseStatus))] private bool ready;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(DatabaseStatus))] private bool busy;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowOperationFeedback))] private string status = "Opening database…";
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsDashboard), nameof(IsNewQuotation), nameof(IsProjects), nameof(IsQuotations), nameof(IsMaterials), nameof(IsSettings), nameof(ShowProjectContext), nameof(SelectedNavigation))]
+    [NotifyPropertyChangedFor(nameof(IsDashboard), nameof(IsNewQuotation), nameof(IsProjects), nameof(IsQuotations), nameof(IsMaterials), nameof(IsSettings), nameof(ShowProjectContext), nameof(SelectedNavigation), nameof(ShowOperationFeedback))]
     private int activeTab;
     public int SelectedNavigation
     {
-        get => ActiveTab < 5 ? ActiveTab : -1;
-        set { if (value >= 0) ActiveTab = value; }
+        get => ActiveTab switch { 0 => 0, 2 => 1, 1 => 2, 3 => 3, 4 => 4, _ => -1 };
+        set
+        {
+            if (value is >= 0 and < 5)
+                ActiveTab = value switch { 1 => 2, 2 => 1, _ => value };
+        }
     }
     public bool IsDashboard => ActiveTab == 0;
     public bool IsNewQuotation => ActiveTab == 1;
@@ -57,7 +65,9 @@ public partial class MainViewModel : ObservableObject
     public bool IsQuotations => ActiveTab == 3;
     public bool IsMaterials => ActiveTab == 4;
     public bool IsSettings => ActiveTab == 5;
-    public bool ShowProjectContext => IsNewQuotation || IsQuotations || IsMaterials;
+    public bool ShowProjectContext => IsNewQuotation || IsQuotations;
+    public bool ShowOperationFeedback => !IsSettings &&
+        Status is not ("Opening database…" or "Database ready." or "Sample workspace ready.");
     [ObservableProperty] private int totalProjects;
     [ObservableProperty] private int totalQuotations;
     [ObservableProperty] private int pendingEstimates;
@@ -81,7 +91,9 @@ public partial class MainViewModel : ObservableObject
             var estimates = await Service.EstimatesAsync(project.Id);
             var quotes = await Service.QuotationsAsync(project.Id);
             var quotedEstimates = quotes.Select(q => q.EstimateId).ToHashSet();
-            pending += estimates.Count(e => !quotedEstimates.Contains(e.Id));
+            var superseded = quotes.SelectMany(q => q.Revisions).Where(r => r.PreviousEstimateId.HasValue)
+                .Select(r => r.PreviousEstimateId!.Value).ToHashSet();
+            pending += estimates.Count(e => e.IsDraft || (!quotedEstimates.Contains(e.Id) && !superseded.Contains(e.Id)));
             rows.AddRange(quotes.Select(q => (q.CreatedUtc, q.Id, new DashboardQuotation(
                 $"Q-{q.CreatedUtc:yyyy}-{q.Id:D3}", project.Customer.Name, project.Name,
                 DateTime.SpecifyKind(q.CreatedUtc, DateTimeKind.Utc).ToLocalTime().ToString("MMM dd, yyyy"),
@@ -118,6 +130,7 @@ public partial class MainViewModel : ObservableObject
         Estimates.ReplaceRecords([], null);
         Quotations.ResetDraft();
         Quotations.ReplaceRecords([], null);
+        Quotations.RecordSearch = "";
     }
 
     internal async Task LoadProjectRecordsAsync(int? estimateId = null, int? quotationId = null)

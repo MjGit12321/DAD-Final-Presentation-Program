@@ -4,6 +4,7 @@ using Avalonia.Markup.Xaml;
 using JossSteel.Application;
 using JossSteel.Desktop.ViewModels;
 using JossSteel.Desktop.Views;
+using JossSteel.Desktop.Settings;
 using JossSteel.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,8 +14,13 @@ namespace JossSteel.Desktop;
 public partial class App : Avalonia.Application
 {
     private MainWindow? sampleWindow;
+    private AppearanceSettings? appearance;
 
-    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+    public override void Initialize()
+    {
+        AvaloniaXamlLoader.Load(this);
+        appearance = new AppearanceSettings();
+    }
 
     public override void OnFrameworkInitializationCompleted()
     {
@@ -43,9 +49,10 @@ public partial class App : Avalonia.Application
         base.OnFrameworkInitializationCompleted();
     }
 
-    private static MainWindow CreateWindow(string path, bool isSample)
+    private MainWindow CreateWindow(string path, bool isSample)
     {
         var services = new ServiceCollection();
+        services.AddSingleton(appearance ??= new AppearanceSettings());
         services.AddDbContextFactory<SteelDb>(options => options.UseSqlite(SteelDb.ConnectionString(path)));
         services.AddSingleton<ISteelStore, SqliteSteelStore>();
         services.AddSingleton<ISteelRules, ProvisionalSteelRules>();

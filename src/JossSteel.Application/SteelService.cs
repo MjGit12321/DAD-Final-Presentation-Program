@@ -10,6 +10,10 @@ public sealed class SteelService(ISteelStore store, EstimateCalculator calculato
     public Task<List<Material>> MaterialsAsync() => store.MaterialsAsync();
     public Task<List<Estimate>> EstimatesAsync(int projectId) => store.EstimatesAsync(projectId);
     public Task<List<Quotation>> QuotationsAsync(int projectId) => store.QuotationsAsync(projectId);
+    public IReadOnlyList<MaterialRequirement> MaterialRequirements(decimal height, decimal width) =>
+        calculator.MaterialRequirements(height, width);
+    public Estimate PreviewEstimateDraft(EstimateInput input, IReadOnlyList<Material> catalog) =>
+        calculator.Calculate(input, catalog);
 
     public Task<int> AddCustomerAsync(string name, string phoneNumber = "", string email = "")
     {
@@ -40,6 +44,13 @@ public sealed class SteelService(ISteelStore store, EstimateCalculator calculato
             Unit = Required(unit, "Unit", 20), UnitPriceCents = Money.FromPesos(price, "Unit price")
         });
 
+    public Task<int> AddMaterialInCategoryAsync(string category, string name, string unit, decimal price) =>
+        store.AddMaterialInCategoryAsync(category, new Material
+        {
+            Name = Required(name, "Material name", 100), Unit = Required(unit, "Unit", 20),
+            UnitPriceCents = Money.FromPesos(price, "Unit price")
+        });
+
     public async Task<Estimate> PreviewEstimateAsync(EstimateInput input)
     {
         if (!await store.ProjectExistsAsync(input.ProjectId))
@@ -50,25 +61,61 @@ public sealed class SteelService(ISteelStore store, EstimateCalculator calculato
     public Task<Estimate> SaveEstimateAsync(EstimateInput input, Estimate reviewed) =>
         store.SaveEstimateAsync(input.ProjectId, catalog =>
         {
+            var estimate = RecalculateReviewed(input, reviewed, catalog);
+            estimate.CreatedUtc = clock.GetUtcNow().UtcDateTime;
+            return estimate;
+        });
+
+    private Estimate RecalculateReviewed(EstimateInput input, Estimate reviewed, IReadOnlyList<Material> catalog)
+    {
             var estimate = calculator.Calculate(input, catalog);
             if (reviewed.ProjectId != input.ProjectId || reviewed.HeightMetres != input.Height ||
                 reviewed.WidthMetres != input.Width || reviewed.LaborCents != estimate.LaborCents ||
                 reviewed.ExpensesCents != estimate.ExpensesCents || reviewed.MarkupPercent != input.MarkupPercent ||
-                reviewed.RuleSet != estimate.RuleSet || reviewed.SlatCount != estimate.SlatCount ||
+                reviewed.RuleSet != estimate.RuleSet || reviewed.SlatCount != estimate.SlatCount || reviewed.CoverSlatCount != estimate.CoverSlatCount ||
+                reviewed.SidePlateInches != estimate.SidePlateInches || reviewed.SideGuideLengthFeet != estimate.SideGuideLengthFeet ||
+                reviewed.SpringCount != estimate.SpringCount || reviewed.ExcludedMaterialCodesJson != estimate.ExcludedMaterialCodesJson ||
                 reviewed.SlatThicknessMillimetres != estimate.SlatThicknessMillimetres || reviewed.SlatsColored != estimate.SlatsColored ||
                 reviewed.SlatColor != estimate.SlatColor ||
                 reviewed.TotalCents != estimate.TotalCents ||
                 !reviewed.Lines.Select(LineValues).SequenceEqual(estimate.Lines.Select(LineValues)))
                 throw new BusinessRuleException("The estimate or catalog changed. Preview the current amounts before saving.");
-            estimate.CreatedUtc = clock.GetUtcNow().UtcDateTime;
             return estimate;
-        });
+    }
+
+    public Task<Estimate> SaveDraftAsync(int projectId, int? draftId, int version, EstimateDraftData data) =>
+        store.SaveDraftAsync(projectId, draftId, version, System.Text.Json.JsonSerializer.Serialize(data), clock.GetUtcNow().UtcDateTime);
+
+    public Task<Quotation> SaveReviewedQuotationAsync(EstimateInput input, Estimate reviewed,
+        EstimateDraftData data, int? draftId, int draftVersion)
+    {
+        if (!decimal.TryParse(data.Discount, System.Globalization.NumberStyles.AllowDecimalPoint,
+            System.Globalization.CultureInfo.CurrentCulture, out var discount))
+            throw new BusinessRuleException("Enter a valid discount in pesos.");
+        var discountCents = Money.FromPesos(discount, "Discount");
+        if (discountCents > reviewed.TotalCents)
+            throw new BusinessRuleException("Discount cannot exceed the calculated total.");
+        var reason = data.QuotationId.HasValue || discountCents > 0 ? Required(data.ChangeReason, "Change / discount reason", 250) : "Quotation created";
+        return store.SaveReviewedQuotationAsync(input.ProjectId, data.QuotationId, data.QuotationVersion ?? 0,
+            draftId, draftVersion, discountCents, reason, clock.GetUtcNow().UtcDateTime, catalog =>
+            {
+                var estimate = RecalculateReviewed(input, reviewed, catalog);
+                estimate.DraftJson = System.Text.Json.JsonSerializer.Serialize(data);
+                estimate.CreatedUtc = clock.GetUtcNow().UtcDateTime;
+                return estimate;
+            });
+    }
 
     public Task<Quotation> CreateQuotationAsync(int projectId, int estimateId) =>
-        store.SaveQuotationAsync(projectId, estimateId, estimate => new Quotation
+        store.SaveQuotationAsync(projectId, estimateId, estimate =>
         {
+            if (estimate.IsDraft)
+                throw new BusinessRuleException("Review the draft before saving a final quotation.");
+            return new Quotation
+            {
             EstimateId = estimate.Id, OriginalCents = estimate.TotalCents, CurrentCents = estimate.TotalCents,
             CreatedUtc = clock.GetUtcNow().UtcDateTime
+            };
         });
 
     public long PreviewDiscount(Quotation quote, decimal discount, string reason)

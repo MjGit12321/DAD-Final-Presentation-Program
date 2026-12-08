@@ -4,9 +4,13 @@ namespace JossSteel.Application;
 
 public sealed class BusinessRuleException(string message) : Exception(message);
 public sealed record ExtraMaterial(int MaterialId, decimal Quantity);
+public sealed record MaterialQuantityOverride(string Code, decimal Quantity);
 public sealed record EstimateInput(int ProjectId, decimal Height, decimal Width, decimal Labor,
     decimal Expenses, decimal MarkupPercent, IReadOnlyList<ExtraMaterial> Extras,
-    decimal SlatThicknessMillimetres = 0.4m, string SlatColor = "Silver");
+    decimal SlatThicknessMillimetres = 0.4m, string SlatColor = "Silver",
+    IReadOnlyList<MaterialQuantityOverride>? QuantityOverrides = null, int? SlatCountOverride = null,
+    int? CoverSlatCount = null, int SidePlateInches = 13, int SpringCount = 1,
+    IReadOnlyList<string>? ExcludedMaterialCodes = null, string? ManualSpringCode = null);
 public sealed record MaterialRequirement(string Code, decimal Quantity);
 
 public interface ISteelRules
@@ -42,17 +46,57 @@ public static class RollUpCurtain
         };
 }
 
+public static class SinglePanelParts
+{
+    public const decimal MetresPerFoot = 0.3048m;
+    public static IReadOnlyList<decimal> GuideLengthsFeet { get; } = [8m, 10m, 12m, 14m];
+    public static int CoverSlats(int sidePlateInches) => sidePlateInches switch
+    {
+        13 => 8,
+        14 => 9,
+        _ => throw new BusinessRuleException("Select 13-inch or 14-inch side plates.")
+    };
+    public static decimal GuideLength(decimal heightMetres)
+    {
+        foreach (var feet in GuideLengthsFeet)
+            if (feet * MetresPerFoot >= heightMetres)
+                return feet;
+        throw new BusinessRuleException("Height exceeds a 14 ft guide. Confirm the guide arrangement with the installer.");
+    }
+    public static string GuideCode(decimal feet) => $"GUIDE-{feet:0}FT";
+}
+
+public static class BarrelAssembly
+{
+    public const decimal StockLengthMetres = 6m;
+    public static int WheelCount(int springs) => springs switch
+    {
+        1 => 3,
+        2 => 4,
+        _ => throw new BusinessRuleException("Select one or two springs.")
+    };
+}
+
 public sealed class ProvisionalSteelRules : ISteelRules
 {
-    public string Version => "62 mm slats per linear metre; provisional other parts v2";
+    public string Version => "Single panel v6; workshop spring matrix; dimensions rounded up to 0.2 m";
 
-    public IReadOnlyList<MaterialRequirement> StandardMaterials(decimal height, decimal width) =>
+    public IReadOnlyList<MaterialRequirement> StandardMaterials(decimal height, decimal width)
+    {
+        var spring = SpringMatrix.Lookup(height, width);
+        return
         [
             new("CURTAIN", RollUpCurtain.SlatCount(height) * width),
-            new("GUIDE", 2 * height),
-            new("BOTTOM", width),
-            new("HARDWARE", 1)
+            new("COVER", 8 * width),
+            new("GUIDE", 2),
+            new("BOTTOM", Math.Round(width / SinglePanelParts.MetresPerFoot, 1, MidpointRounding.AwayFromZero)),
+            new("SIDE-PLATE", 2),
+            new("BARREL-PIPE-S20", Math.Ceiling(width / BarrelAssembly.StockLengthMetres)),
+            new("BARS-SQUARE-05", Math.Ceiling(width / BarrelAssembly.StockLengthMetres)),
+            new("ROLLER", spring?.WheelCount ?? 0),
+            new("SPRING", spring?.Count ?? 0)
         ];
+    }
 
     public long Markup(long subtotal, decimal percent) => Money.RoundCents(subtotal * percent / 100);
 
@@ -82,6 +126,13 @@ public static class Money
 
 public sealed class EstimateCalculator(ISteelRules rules)
 {
+    public IReadOnlyList<MaterialRequirement> MaterialRequirements(decimal height, decimal width)
+    {
+        if (!ValidDimension(height) || !ValidDimension(width))
+            throw new BusinessRuleException("Height and width must each be 0.1–100 metres with at most three decimal places.");
+        return rules.StandardMaterials(height, width);
+    }
+
     public Estimate Calculate(EstimateInput input, IReadOnlyList<Material> catalog)
     {
         if (!ValidDimension(input.Height) || !ValidDimension(input.Width))
@@ -92,17 +143,64 @@ public sealed class EstimateCalculator(ISteelRules rules)
         var labor = Money.FromPesos(input.Labor, "Labor");
         var expenses = Money.FromPesos(input.Expenses, "Other expenses");
         var colored = RollUpCurtain.IsColored(input.SlatColor);
+        var slatCount = input.SlatCountOverride ?? RollUpCurtain.SlatCount(input.Height);
+        if (slatCount <= 0 || slatCount > 200_000)
+            throw new BusinessRuleException("Enter a positive whole slat count, no more than 200,000.");
+        var coverSlats = SinglePanelParts.CoverSlats(input.SidePlateInches);
+        if (input.CoverSlatCount is int requestedCover && requestedCover != coverSlats)
+            throw new BusinessRuleException($"{input.SidePlateInches}-inch plates require {coverSlats} cover slats.");
+        var requirements = MaterialRequirements(input.Height, input.Width);
+        var excluded = (input.ExcludedMaterialCodes ?? []).ToHashSet(StringComparer.Ordinal);
+        if (excluded.Any(code => !requirements.Any(r => r.Code == code)))
+            throw new BusinessRuleException("An excluded material is not part of this takeoff.");
+        var guideLength = excluded.Contains("GUIDE") ? 0 : SinglePanelParts.GuideLength(input.Height);
+        var spring = excluded.Contains("SPRING") && excluded.Contains("ROLLER") ? null
+            : SpringMatrix.Resolve(input.Height, input.Width, input.ManualSpringCode, input.SpringCount);
+        var overrides = input.QuantityOverrides ?? [];
+        if (overrides.Select(o => o.Code).Distinct().Count() != overrides.Count ||
+            overrides.Any(o => excluded.Contains(o.Code) || !requirements.Any(r => r.Code == o.Code)))
+            throw new BusinessRuleException("Quantity adjustments must refer to distinct standard materials.");
         var lines = new List<EstimateLine>();
-        foreach (var item in rules.StandardMaterials(input.Height, input.Width))
+        foreach (var item in requirements.Where(r => !excluded.Contains(r.Code)))
         {
-            var code = item.Code == "CURTAIN"
-                ? RollUpCurtain.MaterialCode(input.SlatThicknessMillimetres, colored) : item.Code;
+            var isSlat = item.Code is "CURTAIN" or "COVER";
+            var code = item.Code switch
+            {
+                "CURTAIN" or "COVER" => RollUpCurtain.MaterialCode(input.SlatThicknessMillimetres, colored),
+                "SIDE-PLATE" => $"SIDE-PLATE-{input.SidePlateInches}",
+                "GUIDE" => SinglePanelParts.GuideCode(guideLength),
+                "SPRING" => spring!.Specification.Code,
+                _ => item.Code
+            };
             var material = catalog.SingleOrDefault(m => m.Code == code);
-            if (item.Code == "CURTAIN" && material is not null && material.Unit != "m")
+            if (isSlat && material is not null && material.Unit != "m")
                 throw new BusinessRuleException("The selected slat material must be priced per linear metre (m).");
-            var line = CreateLine(material, item.Quantity, false);
-            if (item.Code == "CURTAIN")
-                line.Name += $" — {input.SlatColor}";
+            if (item.Code == "BOTTOM" && material is not null && material.Unit != "ft")
+                throw new BusinessRuleException("The bottom bar must be priced per foot (ft).");
+            var adjusted = overrides.FirstOrDefault(o => o.Code == item.Code);
+            var quantity = item.Code switch
+            {
+                "COVER" => coverSlats * input.Width,
+                "CURTAIN" when input.SlatCountOverride.HasValue => slatCount * input.Width,
+                "SPRING" => spring!.Count,
+                "ROLLER" => spring!.WheelCount,
+                _ => item.Quantity
+            };
+            if ((item.Code is "ROLLER" or "SPRING") && adjusted is not null && adjusted.Quantity != quantity)
+                throw new BusinessRuleException("Wheel and spring quantities must match the selected spring configuration.");
+            if (isSlat && (item.Code == "COVER" || input.SlatCountOverride.HasValue) && adjusted is not null && adjusted.Quantity != quantity)
+                throw new BusinessRuleException("Slat length must match the slat count multiplied by the project width.");
+            if (!isSlat && (adjusted?.Quantity ?? quantity) <= 0)
+                throw new BusinessRuleException($"Enter the quantity for {material?.Name ?? item.Code}.");
+            if (item.Code == "BOTTOM" && decimal.Round(adjusted?.Quantity ?? quantity, 1) != (adjusted?.Quantity ?? quantity))
+                throw new BusinessRuleException("Enter the bottom-bar quantity in feet with at most one decimal place.");
+            if ((item.Code is "GUIDE" or "SIDE-PLATE" or "BARS-SQUARE-05" or "BARREL-PIPE-S20") && decimal.Truncate(adjusted?.Quantity ?? quantity) != (adjusted?.Quantity ?? quantity))
+                throw new BusinessRuleException("Enter whole pieces for guides, side plates, and 6 m stock.");
+            if ((item.Code is "GUIDE" or "SIDE-PLATE" or "BARS-SQUARE-05" or "BARREL-PIPE-S20" or "ROLLER" or "SPRING") && material is not null && material.Unit != "pc")
+                throw new BusinessRuleException("Guides, side plates, barrel parts and 6 m stock must be priced per piece (pc).");
+            var line = CreateLine(material, adjusted?.Quantity ?? quantity, false);
+            if (isSlat)
+                line.Name = $"{(item.Code == "COVER" ? "Cover slats" : "Slats")} — {input.SlatThicknessMillimetres:0.0} mm, {input.SlatColor}";
             lines.Add(line);
         }
         foreach (var item in input.Extras)
@@ -113,7 +211,12 @@ public sealed class EstimateCalculator(ISteelRules rules)
         return new Estimate
         {
             ProjectId = input.ProjectId, HeightMetres = input.Height, WidthMetres = input.Width,
-            SlatCount = RollUpCurtain.SlatCount(input.Height),
+            SlatCount = excluded.Contains("CURTAIN") ? null : slatCount,
+            CoverSlatCount = excluded.Contains("COVER") ? null : coverSlats,
+            SidePlateInches = excluded.Contains("SIDE-PLATE") ? null : input.SidePlateInches,
+            SideGuideLengthFeet = excluded.Contains("GUIDE") ? null : guideLength,
+            SpringCount = spring?.Count,
+            ExcludedMaterialCodesJson = System.Text.Json.JsonSerializer.Serialize(excluded.OrderBy(c => c).ToArray()),
             SlatThicknessMillimetres = input.SlatThicknessMillimetres, SlatsColored = colored, SlatColor = input.SlatColor,
             LaborCents = labor, ExpensesCents = expenses, MarkupPercent = input.MarkupPercent,
             MarkupCents = markup, TotalCents = subtotal + markup, Lines = lines, RuleSet = rules.Version

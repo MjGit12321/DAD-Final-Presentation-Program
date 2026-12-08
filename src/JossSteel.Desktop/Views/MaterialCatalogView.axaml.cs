@@ -2,12 +2,19 @@ using Avalonia.Controls;
 using Avalonia.Data.Converters;
 using System.Globalization;
 using JossSteel.Application;
+using Avalonia.Interactivity;
 
 namespace JossSteel.Desktop.Views;
 
 public partial class MaterialCatalogView : UserControl
 {
     public MaterialCatalogView() => InitializeComponent();
+
+    private void OpenCategoryCodes(object? sender, RoutedEventArgs args)
+    {
+        CategoryCodeInput.Focus();
+        CategoryCodeInput.IsDropDownOpen = true;
+    }
 }
 
 public sealed class MaterialPriceConverter : IValueConverter

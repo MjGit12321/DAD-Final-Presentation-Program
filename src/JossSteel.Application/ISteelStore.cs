@@ -12,8 +12,13 @@ public interface ISteelStore
     Task<List<Material>> MaterialsAsync();
     Task SetPriceAsync(int id, long price);
     Task<int> AddMaterialAsync(Material material);
+    Task<int> AddMaterialInCategoryAsync(string categoryInput, Material material);
     Task<bool> ProjectExistsAsync(int projectId);
     Task<Estimate> SaveEstimateAsync(int projectId, Func<IReadOnlyList<Material>, Estimate> prepare);
+    Task<Estimate> SaveDraftAsync(int projectId, int? draftId, int expectedVersion, string json, DateTime updatedUtc);
+    Task<Quotation> SaveReviewedQuotationAsync(int projectId, int? quoteId, int expectedQuoteVersion,
+        int? draftId, int expectedDraftVersion, long discountCents, string reason, DateTime createdUtc,
+        Func<IReadOnlyList<Material>, Estimate> prepare);
     Task<List<Estimate>> EstimatesAsync(int projectId);
     Task<List<Quotation>> QuotationsAsync(int projectId);
     Task<Quotation> SaveQuotationAsync(int projectId, int estimateId, Func<Estimate, Quotation> prepare);

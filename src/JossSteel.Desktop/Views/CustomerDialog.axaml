@@ -1,9 +1,9 @@
-<Window xmlns="https://github.com/avaloniaui"
+﻿<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="JossSteel.Desktop.Views.CustomerDialog"
         x:CompileBindings="False" Title="Add Customer | Joss Steel"
         Width="460" Height="510" CanResize="False" ShowInTaskbar="False"
-        WindowStartupLocation="CenterOwner" Background="#F5F6F6" Foreground="#263143">
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource CanvasBrush}" Foreground="{DynamicResource TextBrush}">
   <Window.Styles>
     <Style Selector="Button">
       <Setter Property="FontSize" Value="12" />
@@ -11,50 +11,54 @@
       <Setter Property="Padding" Value="16,9" />
     </Style>
     <Style Selector="Button.customerPrimary">
-      <Setter Property="Background" Value="#DB7D00" />
+      <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
       <Setter Property="Foreground" Value="White" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style Selector="Button.customerPrimary:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#C67000" />
+      <Setter Property="Background" Value="{DynamicResource PrimaryHoverBrush}" />
       <Setter Property="Foreground" Value="White" />
     </Style>
     <Style Selector="Button.customerPrimary:pressed /template/ ContentPresenter">
-      <Setter Property="Background" Value="#AD6100" />
+      <Setter Property="Background" Value="{DynamicResource PrimaryPressedBrush}" />
       <Setter Property="Foreground" Value="White" />
     </Style>
   </Window.Styles>
   <Grid RowDefinitions="Auto,*,Auto" Margin="24">
     <StackPanel Spacing="6">
       <TextBlock Text="Add Customer" FontSize="23" FontWeight="SemiBold" />
-      <TextBlock Text="Save a customer to use for this project." FontSize="12" Foreground="#778092" />
+
     </StackPanel>
     <StackPanel Grid.Row="1" Spacing="12" Margin="0,22,0,16">
       <StackPanel Spacing="6">
-        <TextBlock Text="Customer Name *" FontSize="12" FontWeight="SemiBold" Foreground="#4C5C70" />
+        <TextBlock Text="Name *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" />
         <TextBox x:Name="CustomerNameInput" Text="{Binding CustomerName}" PlaceholderText="Enter customer name"
-                 AutomationProperties.Name="New customer name" CornerRadius="4" BorderBrush="#DCE3EC"
+                 AutomationProperties.Name="New customer name" CornerRadius="4" BorderBrush="{DynamicResource BorderBrush}"
                  FontSize="13" MinHeight="36" IsEnabled="{Binding !Workspace.Busy}" />
       </StackPanel>
       <StackPanel Spacing="6">
-        <TextBlock Text="Phone Number (optional)" FontSize="12" FontWeight="SemiBold" Foreground="#4C5C70" />
+        <TextBlock Text="Phone (optional)" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" />
         <TextBox Text="{Binding CustomerPhoneNumber}" PlaceholderText="Enter phone number"
-                 AutomationProperties.Name="Customer phone number" CornerRadius="4" BorderBrush="#DCE3EC"
+                 AutomationProperties.Name="Customer phone number" CornerRadius="4" BorderBrush="{DynamicResource BorderBrush}"
                  FontSize="13" MinHeight="36" IsEnabled="{Binding !Workspace.Busy}" />
       </StackPanel>
       <StackPanel Spacing="6">
-        <TextBlock Text="Email (optional)" FontSize="12" FontWeight="SemiBold" Foreground="#4C5C70" />
+        <TextBlock Text="Email (optional)" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" />
         <TextBox Text="{Binding CustomerEmail}" PlaceholderText="Enter email address"
-                 AutomationProperties.Name="Customer email" CornerRadius="4" BorderBrush="#DCE3EC"
+                 AutomationProperties.Name="Customer email" CornerRadius="4" BorderBrush="{DynamicResource BorderBrush}"
                  FontSize="13" MinHeight="36" IsEnabled="{Binding !Workspace.Busy}" />
       </StackPanel>
       <TextBlock Text="{Binding Workspace.Status}" AutomationProperties.Name="Customer operation status"
-                 FontSize="12" Foreground="#59677A" TextWrapping="Wrap" />
+                 FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" />
     </StackPanel>
     <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" IsEnabled="{Binding !Workspace.Busy}">
-      <Button Content="Cancel" Click="Cancel" IsCancel="True" />
-      <Button Content="Save Customer" Classes="customerPrimary" Command="{Binding AddCustomerCommand}" IsDefault="True" />
+      <Button Click="Cancel" IsCancel="True"  AutomationProperties.Name="Cancel">
+          <StackPanel Orientation="Horizontal" Spacing="7"><Path Width="13" Height="13" Stretch="Uniform" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" Data="M 3,3 L 13,13 M 13,3 L 3,13" VerticalAlignment="Center" /><TextBlock Text="Cancel" VerticalAlignment="Center" /></StackPanel>
+        </Button>
+      <Button Classes="customerPrimary" Command="{Binding AddCustomerCommand}" IsDefault="True"  AutomationProperties.Name="Save Customer">
+          <StackPanel Orientation="Horizontal" Spacing="7"><Path Width="13" Height="13" Stretch="Uniform" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" Data="M 1,1 L 12,1 L 15,4 L 15,15 L 1,15 Z M 4,1 L 4,6 L 11,6 L 11,1 M 4,15 L 4,10 L 12,10 L 12,15" VerticalAlignment="Center" /><TextBlock Text="Save" VerticalAlignment="Center" /></StackPanel>
+        </Button>
     </StackPanel>
   </Grid>
 </Window>

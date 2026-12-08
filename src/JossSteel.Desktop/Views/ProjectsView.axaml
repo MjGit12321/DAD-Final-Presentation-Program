@@ -1,53 +1,57 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="JossSteel.Desktop.Views.ProjectsView"
              x:CompileBindings="False">
   <UserControl.Styles>
     <Style Selector="Border.projectPanel">
-      <Setter Property="Background" Value="White" />
-      <Setter Property="BorderBrush" Value="#E1E6EC" />
+      <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="6" />
       <Setter Property="Padding" Value="20" />
     </Style>
-    <Style Selector="TextBlock.panelTitle"><Setter Property="FontSize" Value="17" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="#263143" /></Style>
-    <Style Selector="TextBlock.formLabel"><Setter Property="FontSize" Value="12" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="#4C5C70" /></Style>
-    <Style Selector="TextBlock.formHint"><Setter Property="FontSize" Value="12" /><Setter Property="Foreground" Value="#778092" /></Style>
-    <Style Selector="TextBox"><Setter Property="CornerRadius" Value="4" /><Setter Property="BorderBrush" Value="#DCE3EC" /><Setter Property="MinHeight" Value="36" /><Setter Property="FontSize" Value="13" /></Style>
-    <Style Selector="ComboBox"><Setter Property="CornerRadius" Value="4" /><Setter Property="BorderBrush" Value="#DCE3EC" /><Setter Property="MinHeight" Value="36" /><Setter Property="FontSize" Value="13" /></Style>
+    <Style Selector="TextBlock.panelTitle"><Setter Property="FontSize" Value="17" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="{DynamicResource TextBrush}" /></Style>
+    <Style Selector="TextBlock.formLabel"><Setter Property="FontSize" Value="12" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" /></Style>
+    <Style Selector="TextBlock.formHint"><Setter Property="FontSize" Value="12" /><Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" /></Style>
+    <Style Selector="TextBox"><Setter Property="CornerRadius" Value="4" /><Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" /><Setter Property="MinHeight" Value="36" /><Setter Property="FontSize" Value="13" /></Style>
+    <Style Selector="ComboBox"><Setter Property="CornerRadius" Value="4" /><Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" /><Setter Property="MinHeight" Value="36" /><Setter Property="FontSize" Value="13" /></Style>
     <Style Selector="Button"><Setter Property="CornerRadius" Value="4" /><Setter Property="FontSize" Value="12" /><Setter Property="Padding" Value="16,9" /></Style>
-    <Style Selector="Button.projectPrimary"><Setter Property="Background" Value="#DB7D00" /><Setter Property="Foreground" Value="White" /><Setter Property="BorderThickness" Value="0" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
-    <Style Selector="Button.projectPrimary:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="#C67000" /><Setter Property="Foreground" Value="White" /></Style>
-    <Style Selector="Button.projectPrimary:pressed /template/ ContentPresenter"><Setter Property="Background" Value="#AD6100" /><Setter Property="Foreground" Value="White" /></Style>
-    <Style Selector="Button.projectOutline"><Setter Property="Background" Value="White" /><Setter Property="Foreground" Value="#C67000" /><Setter Property="BorderBrush" Value="#EDB569" /><Setter Property="BorderThickness" Value="1" /></Style>
-    <Style Selector="ListBox.projectRecords"><Setter Property="Background" Value="White" /><Setter Property="Padding" Value="0" /></Style>
-    <Style Selector="ListBox.projectRecords ListBoxItem"><Setter Property="Padding" Value="12,14" /><Setter Property="HorizontalContentAlignment" Value="Stretch" /><Setter Property="BorderBrush" Value="#ECF0F4" /><Setter Property="BorderThickness" Value="0,0,0,1" /></Style>
-    <Style Selector="ListBox.projectRecords ListBoxItem:selected /template/ ContentPresenter"><Setter Property="Background" Value="#FFF4E6" /><Setter Property="Foreground" Value="#263143" /></Style>
-    <Style Selector="ListBox.projectRecords ListBoxItem:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="#F5F7FA" /></Style>
+    <Style Selector="Button.projectPrimary"><Setter Property="Background" Value="{DynamicResource PrimaryBrush}" /><Setter Property="Foreground" Value="White" /><Setter Property="BorderThickness" Value="0" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
+    <Style Selector="Button.projectPrimary:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource PrimaryHoverBrush}" /><Setter Property="Foreground" Value="White" /></Style>
+    <Style Selector="Button.projectPrimary:pressed /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource PrimaryPressedBrush}" /><Setter Property="Foreground" Value="White" /></Style>
+    <Style Selector="Button.projectOutline"><Setter Property="Background" Value="{DynamicResource SurfaceBrush}" /><Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" /><Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" /><Setter Property="BorderThickness" Value="1" /></Style>
+    <Style Selector="ListBox.projectRecords"><Setter Property="Background" Value="{DynamicResource SurfaceBrush}" /><Setter Property="Padding" Value="0" /></Style>
+    <Style Selector="ListBox.projectRecords ListBoxItem"><Setter Property="Padding" Value="12,14" /><Setter Property="HorizontalContentAlignment" Value="Stretch" /><Setter Property="BorderBrush" Value="{DynamicResource SeparatorBrush}" /><Setter Property="BorderThickness" Value="0,0,0,1" /></Style>
+    <Style Selector="ListBox.projectRecords ListBoxItem:selected /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource SelectedBrush}" /><Setter Property="Foreground" Value="{DynamicResource TextBrush}" /></Style>
+    <Style Selector="ListBox.projectRecords ListBoxItem:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource InsetBrush}" /></Style>
   </UserControl.Styles>
   <Grid RowDefinitions="Auto,*" Margin="0,4,0,0">
       <Border Classes="projectPanel" Margin="0,0,0,20">
         <StackPanel Spacing="16">
           <Grid ColumnDefinitions="*,Auto">
-            <TextBlock Text="Customer" Classes="panelTitle" VerticalAlignment="Center" />
-            <Button Grid.Column="1" Content="+  Add Customer" Click="OpenCustomerDialog" Classes="projectOutline" IsEnabled="{Binding !Workspace.Busy}" />
+            <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center"><Path Width="17" Height="17" Stretch="Uniform" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.5" Data="M 11,4 A 3,3 0 1 1 5,4 A 3,3 0 1 1 11,4 M 2,15 C 2,8 14,8 14,15" VerticalAlignment="Center" /><TextBlock Text="Customer" Classes="panelTitle" /></StackPanel>
+            <Button Grid.Column="1" Click="OpenCustomerDialog" Classes="projectOutline" IsEnabled="{Binding !Workspace.Busy}"  AutomationProperties.Name="+  Add Customer">
+          <StackPanel Orientation="Horizontal" Spacing="7"><Path Width="13" Height="13" Stretch="Uniform" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" Data="M 8,1 L 8,15 M 1,8 L 15,8" VerticalAlignment="Center" /><TextBlock Text="Add customer" VerticalAlignment="Center" /></StackPanel>
+        </Button>
           </Grid>
           <StackPanel Spacing="6" IsEnabled="{Binding !Workspace.Busy}">
-            <TextBlock Text="Select Customer" Classes="formLabel" />
+            <TextBlock Text="Customer" Classes="formLabel" />
             <Grid ColumnDefinitions="*,Auto">
               <ComboBox AutomationProperties.Name="Customer" ItemsSource="{Binding Customers}" SelectedItem="{Binding SelectedCustomer}"
                         PlaceholderText="Choose an existing customer" HorizontalAlignment="Stretch" />
-              <Button Grid.Column="1" Content="Clear Selection" Command="{Binding ShowAllCustomersCommand}" IsVisible="{Binding HasSelectedCustomer}" Margin="12,0,0,0" />
+              <Button Grid.Column="1" Command="{Binding ShowAllCustomersCommand}" IsVisible="{Binding HasSelectedCustomer}" Margin="12,0,0,0"  AutomationProperties.Name="Clear Selection">
+          <StackPanel Orientation="Horizontal" Spacing="7"><Path Width="13" Height="13" Stretch="Uniform" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" Data="M 3,3 L 13,13 M 13,3 L 3,13" VerticalAlignment="Center" /><TextBlock Text="Clear" VerticalAlignment="Center" /></StackPanel>
+        </Button>
             </Grid>
           </StackPanel>
-          <Border Background="#F7F9FB" BorderBrush="#E7ECF1" BorderThickness="1" CornerRadius="5" Padding="16" IsVisible="{Binding HasSelectedCustomer}">
+          <Border Background="{DynamicResource InsetBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="5" Padding="16" IsVisible="{Binding HasSelectedCustomer}">
             <Grid ColumnDefinitions="*,*,*">
               <StackPanel Spacing="6" Margin="0,0,16,0">
-                <TextBlock Text="Customer Name" Classes="formHint" />
+                <TextBlock Text="Name" Classes="formHint" />
                 <TextBlock Text="{Binding SelectedCustomer.Value.Name}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
               </StackPanel>
               <StackPanel Grid.Column="1" Spacing="6" Margin="0,0,16,0">
-                <TextBlock Text="Phone Number" Classes="formHint" />
+                <TextBlock Text="Phone" Classes="formHint" />
                 <TextBlock Text="{Binding SelectedCustomerPhone}" FontSize="13" TextWrapping="Wrap" />
               </StackPanel>
               <StackPanel Grid.Column="2" Spacing="6">
@@ -56,7 +60,7 @@
               </StackPanel>
             </Grid>
           </Border>
-          <TextBlock Text="Select an existing customer or use Add Customer to save a new one." Classes="formHint" TextWrapping="Wrap" IsVisible="{Binding !HasSelectedCustomer}" />
+
         </StackPanel>
       </Border>
     <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
@@ -64,13 +68,15 @@
       <Border Classes="projectPanel">
         <StackPanel Spacing="16">
           <Grid ColumnDefinitions="*,Auto">
-            <TextBlock Text="Projects" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center" />
-            <Button Grid.Column="1" Content="+  Add Project" Command="{Binding ShowProjectFormCommand}" Classes="projectPrimary"
-                    IsVisible="{Binding !IsProjectFormOpen}" IsEnabled="{Binding HasSelectedCustomer}" />
+            <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center"><Path Width="17" Height="17" Stretch="Uniform" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.5" Data="M 1,3 L 6,3 L 8,6 L 15,6 L 15,14 L 1,14 Z" VerticalAlignment="Center" /><TextBlock Text="Projects" FontSize="24" FontWeight="SemiBold" /></StackPanel>
+            <Button Grid.Column="1" Command="{Binding ShowProjectFormCommand}" Classes="projectPrimary"
+                    IsVisible="{Binding !IsProjectFormOpen}" IsEnabled="{Binding HasSelectedCustomer}"  AutomationProperties.Name="+  Add Project">
+          <StackPanel Orientation="Horizontal" Spacing="7"><Path Width="13" Height="13" Stretch="Uniform" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" Data="M 8,1 L 8,15 M 1,8 L 15,8" VerticalAlignment="Center" /><TextBlock Text="Add project" VerticalAlignment="Center" /></StackPanel>
+        </Button>
           </Grid>
-          <TextBlock Text="Select or add a customer above to enable Add Project." Classes="formHint" TextWrapping="Wrap" IsVisible="{Binding !HasSelectedCustomer}" />
+          <TextBlock Text="Select a customer first." Classes="formHint" TextWrapping="Wrap" IsVisible="{Binding !HasSelectedCustomer}" />
 
-          <Border Background="#FAFBFC" BorderBrush="#E1E6EC" BorderThickness="1" CornerRadius="5" Padding="18" IsVisible="{Binding IsProjectFormOpen}">
+          <Border Background="{DynamicResource InsetBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="5" Padding="18" IsVisible="{Binding IsProjectFormOpen}">
             <StackPanel Spacing="14" IsEnabled="{Binding !Workspace.Busy}">
               <TextBlock Text="Add Project" FontSize="15" FontWeight="SemiBold" />
               <TextBlock Text="{Binding SelectedCustomer.Value.Name, StringFormat='For customer: {0}'}" Classes="formHint" TextWrapping="Wrap" />
@@ -79,23 +85,27 @@
                 <TextBox AutomationProperties.Name="New project name" Text="{Binding ProjectName}" PlaceholderText="Enter project name" />
               </StackPanel>
               <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
-                <Button Content="Cancel" Command="{Binding HideProjectFormCommand}" />
-                <Button Content="Save Project" Command="{Binding AddProjectCommand}" Classes="projectPrimary" IsEnabled="{Binding HasSelectedCustomer}" />
+                <Button Command="{Binding HideProjectFormCommand}"  AutomationProperties.Name="Cancel">
+          <StackPanel Orientation="Horizontal" Spacing="7"><Path Width="13" Height="13" Stretch="Uniform" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" Data="M 3,3 L 13,13 M 13,3 L 3,13" VerticalAlignment="Center" /><TextBlock Text="Cancel" VerticalAlignment="Center" /></StackPanel>
+        </Button>
+                <Button Command="{Binding AddProjectCommand}" Classes="projectPrimary" IsEnabled="{Binding HasSelectedCustomer}"  AutomationProperties.Name="Save Project">
+          <StackPanel Orientation="Horizontal" Spacing="7"><Path Width="13" Height="13" Stretch="Uniform" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" Data="M 1,1 L 12,1 L 15,4 L 15,15 L 1,15 Z M 4,1 L 4,6 L 11,6 L 11,1 M 4,15 L 4,10 L 12,10 L 12,15" VerticalAlignment="Center" /><TextBlock Text="Save" VerticalAlignment="Center" /></StackPanel>
+        </Button>
               </StackPanel>
             </StackPanel>
           </Border>
 
-          <Border BorderBrush="#ECF0F4" BorderThickness="0,1,0,0" Padding="0,16,0,0">
+          <Border BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,1,0,0" Padding="0,16,0,0">
             <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Text="Select Project" Classes="formLabel" VerticalAlignment="Center" />
+              <TextBlock Text="Projects" Classes="formLabel" VerticalAlignment="Center" />
               <TextBlock Grid.Column="1" Text="{Binding Projects.Count, StringFormat='Shown: {0}'}" Classes="formHint" />
             </Grid>
           </Border>
           <TextBox AutomationProperties.Name="Search project or customer name" Text="{Binding ProjectFilter}" PlaceholderText="Search project records" />
           <StackPanel Spacing="0">
-            <Border Background="#F0F4F8" CornerRadius="4" Padding="12,10">
+            <Border Background="{DynamicResource TableHeaderBrush}" CornerRadius="4" Padding="12,10">
               <Grid ColumnDefinitions="1.2*,*,60">
-                <TextBlock Text="Project Name" Classes="formLabel" />
+                <TextBlock Text="Project" Classes="formLabel" />
                 <TextBlock Grid.Column="1" Text="Customer" Classes="formLabel" />
                 <TextBlock Grid.Column="2" Text="ID" Classes="formLabel" TextAlignment="Right" />
               </Grid>
@@ -110,13 +120,17 @@
               </DataTemplate></ListBox.ItemTemplate>
             </ListBox>
             <StackPanel IsVisible="{Binding !HasProjects}" Spacing="8" Margin="16,28">
-              <TextBlock Text="No projects to display" FontWeight="SemiBold" HorizontalAlignment="Center" />
-              <TextBlock Text="Choose a customer and add a project, or adjust your search." Classes="formHint" TextWrapping="Wrap" TextAlignment="Center" />
+              <TextBlock Text="No projects." FontWeight="SemiBold" HorizontalAlignment="Center" />
+
             </StackPanel>
           </StackPanel>
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" IsEnabled="{Binding HasSelectedProject}">
-            <Button Content="View Quotations" Command="{Binding ViewQuotationsCommand}" Classes="projectOutline" />
-            <Button Content="New Quotation  →" Command="{Binding OpenProjectCommand}" Classes="projectPrimary" />
+            <Button Command="{Binding ViewQuotationsCommand}" Classes="projectOutline"  AutomationProperties.Name="View Quotations">
+          <StackPanel Orientation="Horizontal" Spacing="7"><Path Width="13" Height="13" Stretch="Uniform" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" Data="M 3,1 L 10,1 L 14,5 L 14,15 L 3,15 Z M 6,8 L 11,8 M 6,11 L 11,11" VerticalAlignment="Center" /><TextBlock Text="Quotations" VerticalAlignment="Center" /></StackPanel>
+        </Button>
+            <Button Command="{Binding OpenProjectCommand}" Classes="projectPrimary"  AutomationProperties.Name="New Quotation  →">
+          <StackPanel Orientation="Horizontal" Spacing="7"><Path Width="13" Height="13" Stretch="Uniform" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" Data="M 8,1 L 8,15 M 1,8 L 15,8" VerticalAlignment="Center" /><TextBlock Text="New quotation" VerticalAlignment="Center" /></StackPanel>
+        </Button>
           </StackPanel>
         </StackPanel>
       </Border>

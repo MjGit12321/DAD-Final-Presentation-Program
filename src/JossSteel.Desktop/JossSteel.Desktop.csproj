@@ -12,6 +12,7 @@
     <PackageReference Include="Avalonia.Desktop" Version="12.1.2" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.2" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+    <PackageReference Include="SkiaSharp" Version="3.119.4" />
   </ItemGroup>
   <!-- Ensure normal and incremental builds compile XAML before copying the app.
        Avalonia's existing target is reused; default .axaml resource inclusion remains enabled. -->

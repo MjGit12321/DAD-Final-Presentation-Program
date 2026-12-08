@@ -10,11 +10,22 @@ public partial class ProjectsViewModel(MainViewModel workspace) : ObservableObje
     private List<Project> allProjects = [];
     private bool refreshingChoices;
     private bool refreshingCustomers;
+    internal bool IsRefreshing => refreshingChoices || refreshingCustomers;
     public MainViewModel Workspace => workspace;
     public event EventHandler? CustomerSaved;
     public bool HasProjects => Projects.Count > 0;
     public bool HasSelectedProject => SelectedProject is not null;
     public bool HasSelectedCustomer => SelectedCustomer is not null;
+    public Choice<Project>? QuotationSelectedProject
+    {
+        get => SelectedProject;
+        set
+        {
+            if (value is not null && ProjectFilter.Length > 0)
+                ProjectFilter = "";
+            SelectedProject = value;
+        }
+    }
     public string SelectedCustomerPhone => string.IsNullOrWhiteSpace(SelectedCustomer?.Value.PhoneNumber)
         ? "Not provided" : SelectedCustomer.Value.PhoneNumber;
     public string SelectedCustomerEmail => string.IsNullOrWhiteSpace(SelectedCustomer?.Value.Email)
@@ -31,8 +42,9 @@ public partial class ProjectsViewModel(MainViewModel workspace) : ObservableObje
     [ObservableProperty] private bool isProjectFormOpen;
     [ObservableProperty] private IReadOnlyList<Choice<Customer>> customers = [];
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasProjects))] private IReadOnlyList<Choice<Project>> projects = [];
+    [ObservableProperty] private IReadOnlyList<Choice<Project>> customerProjects = [];
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasSelectedCustomer), nameof(SelectedCustomerPhone), nameof(SelectedCustomerEmail))] private Choice<Customer>? selectedCustomer;
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(ProjectContext), nameof(HasSelectedProject))] private Choice<Project>? selectedProject;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ProjectContext), nameof(HasSelectedProject), nameof(QuotationSelectedProject))] private Choice<Project>? selectedProject;
 
     partial void OnProjectFilterChanged(string value) => FilterProjects();
 
@@ -67,7 +79,12 @@ public partial class ProjectsViewModel(MainViewModel workspace) : ObservableObje
     partial void OnSelectedProjectChanged(Choice<Project>? oldValue, Choice<Project>? newValue)
     {
         if (!refreshingChoices && oldValue?.Value.Id != newValue?.Value.Id)
+        {
             workspace.ProjectChanged();
+            if (newValue is not null && SelectedCustomer?.Value.Id != newValue.Value.CustomerId &&
+                Customers.FirstOrDefault(c => c.Value.Id == newValue.Value.CustomerId) is { } customer)
+                SelectedCustomer = customer;
+        }
     }
 
     [RelayCommand]
@@ -144,12 +161,14 @@ public partial class ProjectsViewModel(MainViewModel workspace) : ObservableObje
     {
         var previous = SelectedProject;
         projectId ??= previous?.Value.Id;
-        var choices = allProjects.Select(p => new Choice<Project>(p, $"{p.Name} — {p.Customer.Name} (#{p.Id})"))
-            .Where(p => SelectedCustomer is null || p.Value.CustomerId == SelectedCustomer.Value.Id)
+        var customerChoices = allProjects.Select(p => new Choice<Project>(p, $"{p.Name} — {p.Customer.Name} (#{p.Id})"))
+            .Where(p => SelectedCustomer is null || p.Value.CustomerId == SelectedCustomer.Value.Id).ToArray();
+        var choices = customerChoices
             .Where(p => p.Caption.Contains(ProjectFilter.Trim(), StringComparison.CurrentCultureIgnoreCase)).ToArray();
         refreshingChoices = true;
         try
         {
+            CustomerProjects = SelectedCustomer is null ? [] : customerChoices;
             Projects = choices;
             SelectedProject = choices.FirstOrDefault(p => p.Value.Id == projectId);
         }

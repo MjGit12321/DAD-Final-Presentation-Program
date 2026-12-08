@@ -22,6 +22,7 @@ public sealed class SteelDb(DbContextOptions<SteelDb> options) : DbContext(optio
         model.Entity<Material>().HasIndex(m => m.Code).IsUnique();
         model.Entity<Estimate>().HasOne<Project>().WithMany()
             .HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        model.Entity<Estimate>().Property(e => e.Version).IsConcurrencyToken();
         model.Entity<Estimate>().HasMany(e => e.Lines).WithOne().HasForeignKey(l => l.EstimateId);
         model.Entity<EstimateLine>().HasOne<Material>().WithMany()
             .HasForeignKey(l => l.MaterialId).OnDelete(DeleteBehavior.Restrict);
@@ -31,13 +32,13 @@ public sealed class SteelDb(DbContextOptions<SteelDb> options) : DbContext(optio
         model.Entity<Quotation>().HasMany(q => q.Revisions).WithOne().HasForeignKey(r => r.QuotationId);
         model.Entity<QuotationRevision>().HasIndex(r => new { r.QuotationId, r.Number }).IsUnique();
         model.Entity<Quotation>().ToTable(table => table.HasCheckConstraint(
-            "CK_Quotation_Amounts", "\"CurrentCents\" >= 0 AND \"CurrentCents\" <= \"OriginalCents\""));
+            "CK_Quotation_Amounts", "\"CurrentCents\" >= 0 AND \"OriginalCents\" >= 0"));
         model.Entity<QuotationRevision>().ToTable(table => table.HasCheckConstraint(
-            "CK_Revision_Amounts", "\"NewCents\" >= 0 AND \"NewCents\" < \"PreviousCents\""));
+            "CK_Revision_Amounts", "\"NewCents\" >= 0 AND ((\"Kind\" = 'Discount' AND \"NewCents\" < \"PreviousCents\") OR \"Kind\" = 'Edit')"));
         model.Entity<Material>().HasData(
             new Material { Id = 1, Code = "CURTAIN", Name = "Steel curtain", Unit = "m²" },
-            new Material { Id = 2, Code = "GUIDE", Name = "Guide rail", Unit = "m" },
-            new Material { Id = 3, Code = "BOTTOM", Name = "Bottom bar", Unit = "m" },
+            new Material { Id = 2, Code = "GUIDE", Name = "Side guide", Unit = "m" },
+            new Material { Id = 3, Code = "BOTTOM", Name = "Bottom bar", Unit = "ft" },
             new Material { Id = 4, Code = "HARDWARE", Name = "Manual hardware", Unit = "set" },
             new Material { Id = 5, Code = "LOCK", Name = "Additional lock", Unit = "pc" });
     }

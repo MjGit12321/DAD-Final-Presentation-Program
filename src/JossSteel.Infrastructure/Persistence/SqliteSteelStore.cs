@@ -53,6 +53,7 @@ public sealed class SqliteSteelStore(IDbContextFactory<SteelDb> factory) : IStee
         await using var db = await factory.CreateDbContextAsync();
         var material = await db.Materials.FindAsync(id) ?? throw new BusinessRuleException("Select a material.");
         material.UnitPriceCents = price;
+        material.IsPlaceholderPrice = false;
         await db.SaveChangesAsync();
     }
 
@@ -63,6 +64,26 @@ public sealed class SqliteSteelStore(IDbContextFactory<SteelDb> factory) : IStee
             throw new BusinessRuleException("That material code is already in use.");
         db.Materials.Add(material);
         await db.SaveChangesAsync();
+        return material.Id;
+    }
+
+    public async Task<int> AddMaterialInCategoryAsync(string categoryInput, Material material)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        // Allocate the suffix and insert under the same write transaction.
+        // The unique Code index remains the final safeguard against duplicates.
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        var catalog = await db.Materials.AsNoTracking().ToListAsync();
+        var category = MaterialCodes.ResolveCategory(categoryInput, catalog);
+        if (catalog.Any(m => MaterialCodes.CategoryOf(m).Equals(category, StringComparison.OrdinalIgnoreCase) &&
+            m.Name.Trim().Equals(material.Name, StringComparison.OrdinalIgnoreCase) &&
+            m.Unit.Trim().Equals(material.Unit, StringComparison.OrdinalIgnoreCase)))
+            throw new BusinessRuleException("This material already exists in the category. Select it in the catalog.");
+        material.CategoryCode = category;
+        material.Code = MaterialCodes.NextCode(category, catalog.Select(m => m.Code));
+        db.Materials.Add(material);
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
         return material.Id;
     }
 
@@ -93,6 +114,85 @@ public sealed class SqliteSteelStore(IDbContextFactory<SteelDb> factory) : IStee
             .Where(e => e.ProjectId == projectId).OrderByDescending(e => e.Id).ToListAsync();
     }
 
+    public async Task<Estimate> SaveDraftAsync(int projectId, int? draftId, int expectedVersion, string json, DateTime updatedUtc)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        var project = await db.Projects.FindAsync(projectId) ?? throw new BusinessRuleException("Select an existing project.");
+        var draft = draftId.HasValue ? await db.Estimates.SingleOrDefaultAsync(e => e.Id == draftId && e.ProjectId == projectId && e.IsDraft)
+            ?? throw new BusinessRuleException("The draft is unavailable. Reload the project records.")
+            : new Estimate { ProjectId = projectId, IsDraft = true };
+        if (draft.Version != expectedVersion)
+            throw new BusinessRuleException("The draft changed. Reload it before saving.");
+        draft.DraftJson = json;
+        draft.CreatedUtc = updatedUtc;
+        draft.RuleSet = "Unfinished draft";
+        draft.Version++;
+        if (!draftId.HasValue)
+        {
+            draft.RecordNumber = project.NextDraftNumber++;
+            draft.RecordName = RecordNames.Draft(project.Name, draft.RecordNumber);
+            db.Estimates.Add(draft);
+        }
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return draft;
+    }
+
+    public async Task<Quotation> SaveReviewedQuotationAsync(int projectId, int? quoteId, int expectedQuoteVersion,
+        int? draftId, int expectedDraftVersion, long discountCents, string reason, DateTime createdUtc,
+        Func<IReadOnlyList<Material>, Estimate> prepare)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var project = await db.Projects.FindAsync(projectId) ?? throw new BusinessRuleException("Select an existing project.");
+        var draft = draftId.HasValue ? await db.Estimates.SingleOrDefaultAsync(e => e.Id == draftId && e.ProjectId == projectId && e.IsDraft) : null;
+        if (draftId.HasValue && (draft is null || draft.Version != expectedDraftVersion))
+            throw new BusinessRuleException("The draft changed. Reload it and review again.");
+        var quote = quoteId.HasValue ? await db.Quotations.SingleOrDefaultAsync(q => q.Id == quoteId &&
+            db.Estimates.Any(e => e.Id == q.EstimateId && e.ProjectId == projectId)) : null;
+        if (quoteId.HasValue && (quote is null || quote.RevisionNumber != expectedQuoteVersion))
+            throw new BusinessRuleException("The quotation changed. Reopen it and review your changes again.");
+        var estimate = prepare(await db.Materials.AsNoTracking().ToListAsync());
+        if (discountCents < 0 || discountCents > estimate.TotalCents)
+            throw new BusinessRuleException("Discount must be between zero and the calculated total.");
+        db.Estimates.Add(estimate);
+        await db.SaveChangesAsync();
+        var finalTotal = estimate.TotalCents - discountCents;
+        if (quote is null)
+        {
+            quote = new Quotation { EstimateId = estimate.Id, OriginalCents = estimate.TotalCents,
+                CurrentCents = finalTotal, CreatedUtc = createdUtc };
+            quote.RecordNumber = project.NextQuotationNumber++;
+            quote.RecordName = RecordNames.Quotation(project.Name, quote.RecordNumber);
+            if (discountCents > 0)
+            {
+                quote.RevisionNumber = 1;
+                quote.Revisions.Add(new QuotationRevision { Number = 1, PreviousCents = estimate.TotalCents,
+                    NewCents = finalTotal, Reason = reason, CreatedUtc = createdUtc, Kind = "Discount" });
+            }
+            db.Quotations.Add(quote);
+        }
+        else
+        {
+            var previousEstimateId = quote.EstimateId;
+            var previousTotal = quote.CurrentCents;
+            quote.EstimateId = estimate.Id;
+            quote.CurrentCents = finalTotal;
+            quote.RevisionNumber++;
+            db.QuotationRevisions.Add(new QuotationRevision { QuotationId = quote.Id, Number = quote.RevisionNumber,
+                PreviousCents = previousTotal, NewCents = finalTotal, Reason = reason, CreatedUtc = createdUtc,
+                Kind = "Edit", PreviousEstimateId = previousEstimateId, NewEstimateId = estimate.Id });
+        }
+        estimate.RecordName = $"{quote.RecordName} - Costs R{quote.RevisionNumber}";
+        // The reviewed snapshot replaces only this working draft; all previous finalized estimates remain intact.
+        if (draft is not null)
+            db.Estimates.Remove(draft);
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return quote;
+    }
+
     public async Task<List<Quotation>> QuotationsAsync(int projectId)
     {
         await using var db = await factory.CreateDbContextAsync();
@@ -104,12 +204,17 @@ public sealed class SqliteSteelStore(IDbContextFactory<SteelDb> factory) : IStee
     public async Task<Quotation> SaveQuotationAsync(int projectId, int estimateId, Func<Estimate, Quotation> prepare)
     {
         await using var db = await factory.CreateDbContextAsync();
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        var project = await db.Projects.FindAsync(projectId) ?? throw new BusinessRuleException("Select an existing project.");
         var estimate = await db.Estimates.AsNoTracking().SingleOrDefaultAsync(
             e => e.Id == estimateId && e.ProjectId == projectId)
             ?? throw new BusinessRuleException("Select a saved estimate belonging to this project.");
         var quote = prepare(estimate);
+        quote.RecordNumber = project.NextQuotationNumber++;
+        quote.RecordName = RecordNames.Quotation(project.Name, quote.RecordNumber);
         db.Quotations.Add(quote);
         await db.SaveChangesAsync();
+        await transaction.CommitAsync();
         return quote;
     }
 

@@ -1,52 +1,64 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="JossSteel.Desktop.Views.QuotationsView"
              x:CompileBindings="False">
   <UserControl.Styles>
     <Style Selector="Border.quotationPanel">
-      <Setter Property="Background" Value="White" />
-      <Setter Property="BorderBrush" Value="#E1E6EC" />
+      <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="6" />
       <Setter Property="Padding" Value="18" />
     </Style>
-    <Style Selector="TextBlock.detailLabel"><Setter Property="FontSize" Value="12" /><Setter Property="Foreground" Value="#778092" /></Style>
-    <Style Selector="TextBlock.detailValue"><Setter Property="FontSize" Value="13" /><Setter Property="Foreground" Value="#34465C" /></Style>
-    <Style Selector="TextBlock.panelTitle"><Setter Property="FontSize" Value="17" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="#263143" /></Style>
+    <Style Selector="TextBlock.detailLabel"><Setter Property="FontSize" Value="12" /><Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" /></Style>
+    <Style Selector="TextBlock.detailValue"><Setter Property="FontSize" Value="13" /><Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" /></Style>
+    <Style Selector="TextBlock.panelTitle"><Setter Property="FontSize" Value="17" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="{DynamicResource TextBrush}" /></Style>
     <Style Selector="Button"><Setter Property="FontSize" Value="12" /><Setter Property="Padding" Value="16,9" /><Setter Property="CornerRadius" Value="4" /></Style>
-    <Style Selector="Button.quotationPrimary"><Setter Property="Background" Value="#DB7D00" /><Setter Property="Foreground" Value="White" /><Setter Property="BorderThickness" Value="0" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
-    <Style Selector="Button.quotationPrimary:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="#C67000" /><Setter Property="Foreground" Value="White" /></Style>
-    <Style Selector="Button.quotationPrimary:pressed /template/ ContentPresenter"><Setter Property="Background" Value="#AD6100" /><Setter Property="Foreground" Value="White" /></Style>
-    <Style Selector="TextBox"><Setter Property="CornerRadius" Value="4" /><Setter Property="BorderBrush" Value="#DCE3EC" /><Setter Property="MinHeight" Value="36" /><Setter Property="FontSize" Value="13" /></Style>
-    <Style Selector="ComboBox"><Setter Property="CornerRadius" Value="4" /><Setter Property="BorderBrush" Value="#DCE3EC" /><Setter Property="FontSize" Value="13" /></Style>
+    <Style Selector="Button.quotationPrimary"><Setter Property="Background" Value="{DynamicResource PrimaryBrush}" /><Setter Property="Foreground" Value="White" /><Setter Property="BorderThickness" Value="0" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
+    <Style Selector="Button.quotationPrimary:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource PrimaryHoverBrush}" /><Setter Property="Foreground" Value="White" /></Style>
+    <Style Selector="Button.quotationPrimary:pressed /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource PrimaryPressedBrush}" /><Setter Property="Foreground" Value="White" /></Style>
+    <Style Selector="TextBox"><Setter Property="CornerRadius" Value="4" /><Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" /><Setter Property="MinHeight" Value="36" /><Setter Property="FontSize" Value="13" /></Style>
+    <Style Selector="ComboBox"><Setter Property="CornerRadius" Value="4" /><Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" /><Setter Property="FontSize" Value="13" /></Style>
     <Style Selector="TabItem"><Setter Property="FontSize" Value="12" /><Setter Property="Padding" Value="12,10" /></Style>
-    <Style Selector="TabItem:selected"><Setter Property="Foreground" Value="#BD6B00" /></Style>
+    <Style Selector="TabItem:selected"><Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" /></Style>
   </UserControl.Styles>
   <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
     <StackPanel Margin="0,4,0,16" Spacing="18">
       <Grid ColumnDefinitions="Auto,*">
         <Button Content="←" Command="{Binding OpenProjectsCommand}" AutomationProperties.Name="Back to projects" Background="Transparent" BorderThickness="0" FontSize="22" Padding="0,0,14,0" VerticalAlignment="Top" />
         <StackPanel Grid.Column="1" Spacing="4">
-          <TextBlock Text="Quotation Details" FontSize="26" FontWeight="SemiBold" />
-          <TextBlock Text="View project information, the costing breakdown, and quotation revisions." Classes="detailLabel" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="9" ><Path Width="17" Height="17" Stretch="Uniform" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.5" Data="M 3,1 L 10,1 L 14,5 L 14,15 L 3,15 Z M 6,8 L 11,8 M 6,11 L 11,11" VerticalAlignment="Center" /><TextBlock Text="Quotation" FontSize="26" FontWeight="SemiBold" /></StackPanel>
+
         </StackPanel>
       </Grid>
 
       <Border Classes="quotationPanel">
         <StackPanel Spacing="12">
-          <TextBlock Text="Quotation Records" Classes="panelTitle" />
-          <ComboBox AutomationProperties.Name="Quotation" ItemsSource="{Binding Quotations}" SelectedItem="{Binding SelectedQuotation}" PlaceholderText="Select a quotation" HorizontalAlignment="Stretch" />
-          <TextBlock Text="This project has no saved quotations. Prepare one from a saved estimate below." Classes="detailLabel" TextWrapping="Wrap" IsVisible="{Binding !HasQuotation}" />
+          <StackPanel Orientation="Horizontal" Spacing="9" ><Path Width="17" Height="17" Stretch="Uniform" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.5" Data="M 3,1 L 10,1 L 14,5 L 14,15 L 3,15 Z M 6,8 L 11,8 M 6,11 L 11,11" VerticalAlignment="Center" /><TextBlock Text="Saved records" Classes="panelTitle" /></StackPanel>
+          <TextBox Text="{Binding RecordSearch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                   PlaceholderText="Search name or quotation number" AutomationProperties.Name="Search project drafts and quotations" />
+          <TextBlock Text="Quotations" Classes="detailLabel" />
+          <ComboBox AutomationProperties.Name="Quotation" ItemsSource="{Binding FilteredQuotations}" SelectedItem="{Binding SelectedQuotation}" PlaceholderText="Select a quotation" HorizontalAlignment="Stretch" />
+          <TextBlock Text="No matching quotation selected." Classes="detailLabel" TextWrapping="Wrap" IsVisible="{Binding !HasQuotation}" />
+          <TextBlock Text="Drafts" Classes="detailLabel" />
+          <Grid ColumnDefinitions="*,Auto">
+            <ComboBox ItemsSource="{Binding FilteredDrafts}" SelectedItem="{Binding SelectedSavedDraft}" PlaceholderText="Select a draft"
+                      HorizontalAlignment="Stretch" AutomationProperties.Name="Saved quotation draft" Margin="0,0,12,0" />
+            <Button Grid.Column="1" Content="Open / Edit" Command="{Binding OpenSavedDraftCommand}" IsEnabled="{Binding HasSelectedSavedDraft}"
+                    AutomationProperties.Name="Open and edit saved draft" />
+          </Grid>
         </StackPanel>
       </Border>
 
-      <Expander Header="Prepare a Quotation" IsExpanded="{Binding !HasQuotation, Mode=OneWay}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+      <Expander Header="New quotation" IsExpanded="False" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
         <Border Classes="quotationPanel" Margin="0,8,0,0">
           <StackPanel Spacing="12">
-            <TextBlock Text="Source Estimate" Classes="detailLabel" />
+            <TextBlock Text="Estimate" Classes="detailLabel" />
             <ComboBox AutomationProperties.Name="Source estimate" ItemsSource="{Binding Source.Estimates}" SelectedItem="{Binding Source.SelectedEstimate}" PlaceholderText="Select a saved estimate" HorizontalAlignment="Stretch" />
             <TextBlock Text="{Binding Source.SavedEstimateSummary}" TextWrapping="Wrap" Classes="detailValue" />
-            <Button Content="Save Quotation" Classes="quotationPrimary" Command="{Binding CreateQuotationCommand}" IsEnabled="{Binding Source.HasSavedEstimate}" />
+            <Button Classes="quotationPrimary" Command="{Binding CreateQuotationCommand}" IsEnabled="{Binding Source.HasSavedEstimate}"  AutomationProperties.Name="Save Quotation">
+          <StackPanel Orientation="Horizontal" Spacing="7"><Path Width="13" Height="13" Stretch="Uniform" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" Data="M 1,1 L 12,1 L 15,4 L 15,15 L 1,15 Z M 4,1 L 4,6 L 11,6 L 11,1 M 4,15 L 4,10 L 12,10 L 12,15" VerticalAlignment="Center" /><TextBlock Text="Save" VerticalAlignment="Center" /></StackPanel>
+        </Button>
           </StackPanel>
         </Border>
       </Expander>
@@ -55,27 +67,27 @@
         <Grid ColumnDefinitions="*,230">
           <StackPanel Spacing="16" Margin="0,0,18,0">
             <Grid ColumnDefinitions="Auto,*">
-              <Border Background="#FFF4E6" CornerRadius="24" Width="46" Height="46" Margin="0,0,14,0" VerticalAlignment="Top">
-                <Path Width="18" Height="22" Stretch="Uniform" Stroke="#DB7D00" StrokeThickness="1.5" Data="M 2,1 L 18,1 L 18,23 L 2,23 Z M 5,6 L 15,6 M 5,11 L 15,11 M 5,16 L 15,16" />
+              <Border Background="{DynamicResource SelectedBrush}" CornerRadius="24" Width="46" Height="46" Margin="0,0,14,0" VerticalAlignment="Top">
+                <Path Width="18" Height="22" Stretch="Uniform" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.5" Data="M 2,1 L 18,1 L 18,23 L 2,23 Z M 5,6 L 15,6 M 5,11 L 15,11 M 5,16 L 15,16" />
               </Border>
               <StackPanel Grid.Column="1" Spacing="7">
                 <TextBlock Text="{Binding Details.Number}" FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap" />
-                <Border Background="#DCFCE7" CornerRadius="12" Padding="12,4" HorizontalAlignment="Left">
-                  <TextBlock Text="{Binding Details.Status}" FontSize="11" Foreground="#16864A" FontWeight="SemiBold" />
+                <Border Background="{DynamicResource SuccessSurfaceBrush}" CornerRadius="12" Padding="12,4" HorizontalAlignment="Left">
+                  <TextBlock Text="{Binding Details.Status}" FontSize="11" Foreground="{DynamicResource SuccessTextBrush}" FontWeight="SemiBold" />
                 </Border>
               </StackPanel>
             </Grid>
             <Grid ColumnDefinitions="*,*,*">
-              <StackPanel Spacing="6" Margin="0,0,12,0"><TextBlock Text="Project Name" Classes="detailLabel" /><TextBlock Text="{Binding Details.Project}" Classes="detailValue" TextWrapping="Wrap" /></StackPanel>
+              <StackPanel Spacing="6" Margin="0,0,12,0"><TextBlock Text="Project" Classes="detailLabel" /><TextBlock Text="{Binding Details.Project}" Classes="detailValue" TextWrapping="Wrap" /></StackPanel>
               <StackPanel Grid.Column="1" Spacing="6" Margin="0,0,12,0"><TextBlock Text="Customer" Classes="detailLabel" /><TextBlock Text="{Binding Details.Customer}" Classes="detailValue" TextWrapping="Wrap" /></StackPanel>
-              <StackPanel Grid.Column="2" Spacing="6"><TextBlock Text="Date Created" Classes="detailLabel" /><TextBlock Text="{Binding Details.Date}" Classes="detailValue" /></StackPanel>
+              <StackPanel Grid.Column="2" Spacing="6"><TextBlock Text="Created" Classes="detailLabel" /><TextBlock Text="{Binding Details.Date}" Classes="detailValue" /></StackPanel>
             </Grid>
           </StackPanel>
-          <Border Grid.Column="1" Background="#EFF6FF" CornerRadius="6" Padding="18">
+          <Border Grid.Column="1" Background="{DynamicResource TotalSurfaceBrush}" CornerRadius="6" Padding="18">
             <StackPanel Spacing="8">
-              <TextBlock Text="Total Quotation Amount" Classes="detailLabel" />
-              <TextBlock Text="{Binding QuotationCurrent}" FontSize="27" FontWeight="Bold" Foreground="#263F5D" TextWrapping="Wrap" />
-              <TextBlock Text="Original Amount" Classes="detailLabel" Margin="0,8,0,0" />
+              <TextBlock Text="Total" Classes="detailLabel" />
+              <TextBlock Text="{Binding QuotationCurrent}" FontSize="27" FontWeight="Bold" Foreground="{DynamicResource TotalTextBrush}" TextWrapping="Wrap" />
+              <TextBlock Text="Original" Classes="detailLabel" Margin="0,8,0,0" />
               <TextBlock Text="{Binding QuotationOriginal}" Classes="detailValue" FontWeight="SemiBold" />
             </StackPanel>
           </Border>
@@ -86,22 +98,22 @@
         <StackPanel Spacing="18" Margin="0,0,18,0">
           <Border Classes="quotationPanel" Padding="14">
             <TabControl>
-              <TabItem Header="Materials &amp; Labor">
+              <TabItem Header="Breakdown">
                 <StackPanel Spacing="14" Margin="0,16,0,0">
-                  <TextBlock Text="Materials &amp; Labor Breakdown" Classes="panelTitle" />
-                  <TextBlock Text="The source estimate is unavailable. Reload the project records to retrieve its breakdown." Classes="detailLabel" IsVisible="{Binding !Details.HasEstimate}" TextWrapping="Wrap" />
+                  <StackPanel Orientation="Horizontal" Spacing="9" ><Path Width="17" Height="17" Stretch="Uniform" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.5" Data="M 3,1 L 10,1 L 14,5 L 14,15 L 3,15 Z M 6,8 L 11,8 M 6,11 L 11,11" VerticalAlignment="Center" /><TextBlock Text="Breakdown" Classes="panelTitle" /></StackPanel>
+                  <TextBlock Text="Estimate unavailable. Reload in Settings." Classes="detailLabel" IsVisible="{Binding !Details.HasEstimate}" TextWrapping="Wrap" />
                   <StackPanel Spacing="0" IsVisible="{Binding Details.HasEstimate}">
-                    <Border Background="#EFF5FB" BorderBrush="#DCE6F0" BorderThickness="1" CornerRadius="5" Padding="12,10">
+                    <Border Background="{DynamicResource TableHeaderBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="5" Padding="12,10">
                       <Grid ColumnDefinitions="*,85,95,100">
                         <TextBlock Text="Material" Classes="detailValue" FontWeight="SemiBold" />
                         <TextBlock Grid.Column="1" Text="Unit Price" Classes="detailLabel" TextAlignment="Right" />
-                        <TextBlock Grid.Column="2" Text="Quantity" Classes="detailLabel" TextAlignment="Right" />
+                        <TextBlock Grid.Column="2" Text="Qty" Classes="detailLabel" TextAlignment="Right" />
                         <TextBlock Grid.Column="3" Text="Total Cost" Classes="detailLabel" TextAlignment="Right" />
                       </Grid>
                     </Border>
                     <ItemsControl ItemsSource="{Binding Details.Materials}">
                       <ItemsControl.ItemTemplate><DataTemplate>
-                        <Border Background="#F8FAFD" BorderBrush="#E4EBF2" BorderThickness="0,0,0,1" Padding="12,13">
+                        <Border Background="{DynamicResource InsetBrush}" BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,0,0,1" Padding="12,13">
                           <Grid ColumnDefinitions="*,85,95,100">
                             <TextBlock Text="{Binding Material}" TextWrapping="Wrap" Margin="0,0,10,0" FontSize="12" />
                             <TextBlock Grid.Column="1" Text="{Binding UnitPrice}" TextAlignment="Right" FontSize="12" />
@@ -111,34 +123,35 @@
                         </Border>
                       </DataTemplate></ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <Border Background="#EFF5FB" Padding="12,14">
+                    <Border Background="{DynamicResource TableHeaderBrush}" Padding="12,14">
                       <StackPanel Spacing="12">
-                        <TextBlock Text="Labor &amp; Other Expenses" Classes="detailValue" FontWeight="SemiBold" />
-                        <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Labor Cost" Classes="detailLabel" /><TextBlock Grid.Column="1" Text="{Binding Details.Labor}" Classes="detailValue" /></Grid>
-                        <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Other Expenses" Classes="detailLabel" /><TextBlock Grid.Column="1" Text="{Binding Details.Expenses}" Classes="detailValue" /></Grid>
+                        <TextBlock Text="Expenses" Classes="detailValue" FontWeight="SemiBold" />
+                        <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Labor" Classes="detailLabel" /><TextBlock Grid.Column="1" Text="{Binding Details.Labor}" Classes="detailValue" /></Grid>
+                        <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Expenses" Classes="detailLabel" /><TextBlock Grid.Column="1" Text="{Binding Details.Expenses}" Classes="detailValue" /></Grid>
                         <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Markup" Classes="detailLabel" /><TextBlock Grid.Column="1" Text="{Binding Details.Markup}" Classes="detailValue" /></Grid>
-                        <Border BorderBrush="#DCE6F0" BorderThickness="0,1,0,0" Padding="0,12,0,0">
-                          <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Original Estimated Total" Classes="detailValue" FontWeight="SemiBold" /><TextBlock Grid.Column="1" Text="{Binding QuotationOriginal}" FontWeight="Bold" /></Grid>
+                        <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,12,0,0">
+                          <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Calculated total" Classes="detailValue" FontWeight="SemiBold" /><TextBlock Grid.Column="1" Text="{Binding Details.CalculatedTotal}" FontWeight="Bold" /></Grid>
                         </Border>
                       </StackPanel>
                     </Border>
                   </StackPanel>
                 </StackPanel>
               </TabItem>
-              <TabItem Header="Project Details">
+              <TabItem Header="Project">
                 <StackPanel Spacing="14" Margin="0,16,0,0">
-                  <TextBlock Text="Project Details" Classes="panelTitle" />
-                  <TextBlock Text="Project Name" Classes="detailLabel" /><TextBlock Text="{Binding Details.Project}" Classes="detailValue" TextWrapping="Wrap" />
+                  <StackPanel Orientation="Horizontal" Spacing="9" ><Path Width="17" Height="17" Stretch="Uniform" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.5" Data="M 1,3 L 6,3 L 8,6 L 15,6 L 15,14 L 1,14 Z" VerticalAlignment="Center" /><TextBlock Text="Project" Classes="panelTitle" /></StackPanel>
+                  <TextBlock Text="Project" Classes="detailLabel" /><TextBlock Text="{Binding Details.Project}" Classes="detailValue" TextWrapping="Wrap" />
                   <TextBlock Text="Measurements" Classes="detailLabel" /><TextBlock Text="{Binding Details.Dimensions}" Classes="detailValue" TextWrapping="Wrap" />
-                  <TextBlock Text="Steel Curtain / Slats" Classes="detailLabel" /><TextBlock Text="{Binding Details.SlatCount}" Classes="detailValue" TextWrapping="Wrap" />
-                  <TextBlock Text="Source Estimate" Classes="detailLabel" /><TextBlock Text="{Binding QuotationSource}" Classes="detailValue" />
+                  <TextBlock Text="Curtain slats" Classes="detailLabel" /><TextBlock Text="{Binding Details.SlatCount}" Classes="detailValue" TextWrapping="Wrap" />
+                  <TextBlock Text="Cover slats" Classes="detailLabel" /><TextBlock Text="{Binding Details.CoverSlatCount}" Classes="detailValue" TextWrapping="Wrap" />
+                  <TextBlock Text="Estimate" Classes="detailLabel" /><TextBlock Text="{Binding QuotationSource}" Classes="detailValue" />
                 </StackPanel>
               </TabItem>
               <TabItem Header="Customer">
                 <StackPanel Spacing="14" Margin="0,16,0,0">
-                  <TextBlock Text="Customer Information" Classes="panelTitle" />
-                  <TextBlock Text="Customer Name" Classes="detailLabel" /><TextBlock Text="{Binding Details.Customer}" Classes="detailValue" TextWrapping="Wrap" />
-                  <TextBlock Text="Phone Number" Classes="detailLabel" /><TextBlock Text="{Binding Details.PhoneNumber}" Classes="detailValue" TextWrapping="Wrap" />
+                  <StackPanel Orientation="Horizontal" Spacing="9" ><Path Width="17" Height="17" Stretch="Uniform" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.5" Data="M 11,4 A 3,3 0 1 1 5,4 A 3,3 0 1 1 11,4 M 2,15 C 2,8 14,8 14,15" VerticalAlignment="Center" /><TextBlock Text="Customer" Classes="panelTitle" /></StackPanel>
+                  <TextBlock Text="Name" Classes="detailLabel" /><TextBlock Text="{Binding Details.Customer}" Classes="detailValue" TextWrapping="Wrap" />
+                  <TextBlock Text="Phone" Classes="detailLabel" /><TextBlock Text="{Binding Details.PhoneNumber}" Classes="detailValue" TextWrapping="Wrap" />
                   <TextBlock Text="Email" Classes="detailLabel" /><TextBlock Text="{Binding Details.Email}" Classes="detailValue" TextWrapping="Wrap" />
                 </StackPanel>
               </TabItem>
@@ -147,16 +160,20 @@
 
           <Border Classes="quotationPanel">
             <StackPanel Spacing="14">
-              <TextBlock Text="Revise Quotation" Classes="panelTitle" />
-              <TextBlock Text="Enter the requested discount and reason, then preview the revised amount before saving." Classes="detailLabel" TextWrapping="Wrap" />
+              <StackPanel Orientation="Horizontal" Spacing="9" ><Path Width="17" Height="17" Stretch="Uniform" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.5" Data="M 3,1 L 10,1 L 14,5 L 14,15 L 3,15 Z M 6,8 L 11,8 M 6,11 L 11,11" VerticalAlignment="Center" /><TextBlock Text="Discount" Classes="panelTitle" /></StackPanel>
+              <TextBlock Text="Preview before saving." Classes="detailLabel" TextWrapping="Wrap" />
               <Grid ColumnDefinitions="150,*">
                 <StackPanel Spacing="5" Margin="0,0,12,0"><TextBlock Text="Discount (PHP)" Classes="detailLabel" /><TextBox AutomationProperties.Name="Discount" Text="{Binding Discount}" PlaceholderText="Enter discount" /></StackPanel>
-                <StackPanel Grid.Column="1" Spacing="5"><TextBlock Text="Revision Reason" Classes="detailLabel" /><TextBox AutomationProperties.Name="Revision reason" Text="{Binding Reason}" PlaceholderText="Reason for the adjustment" /></StackPanel>
+                <StackPanel Grid.Column="1" Spacing="5"><TextBlock Text="Reason" Classes="detailLabel" /><TextBox AutomationProperties.Name="Revision reason" Text="{Binding Reason}" PlaceholderText="Reason for the adjustment" /></StackPanel>
               </Grid>
-              <TextBlock Text="{Binding DiscountPreview}" FontWeight="SemiBold" Foreground="#BD6B00" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding DiscountPreview}" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}" TextWrapping="Wrap" />
               <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
-                <Button Content="Preview Discount" Command="{Binding PreviewDiscountCommand}" />
-                <Button Content="Save Revision" Classes="quotationPrimary" Command="{Binding SaveDiscountCommand}" />
+                <Button Command="{Binding PreviewDiscountCommand}"  AutomationProperties.Name="Preview Discount">
+          <StackPanel Orientation="Horizontal" Spacing="7"><Path Width="13" Height="13" Stretch="Uniform" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" Data="M 3,1 L 10,1 L 14,5 L 14,15 L 3,15 Z M 6,8 L 11,8 M 6,11 L 11,11" VerticalAlignment="Center" /><TextBlock Text="Preview" VerticalAlignment="Center" /></StackPanel>
+        </Button>
+                <Button Classes="quotationPrimary" Command="{Binding SaveDiscountCommand}"  AutomationProperties.Name="Save Revision">
+          <StackPanel Orientation="Horizontal" Spacing="7"><Path Width="13" Height="13" Stretch="Uniform" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" Data="M 1,1 L 12,1 L 15,4 L 15,15 L 1,15 Z M 4,1 L 4,6 L 11,6 L 11,1 M 4,15 L 4,10 L 12,10 L 12,15" VerticalAlignment="Center" /><TextBlock Text="Save" VerticalAlignment="Center" /></StackPanel>
+        </Button>
               </StackPanel>
             </StackPanel>
           </Border>
@@ -165,18 +182,18 @@
         <StackPanel Grid.Column="1" Spacing="18">
           <Border Classes="quotationPanel">
             <StackPanel Spacing="16">
-              <TextBlock Text="Revision History" Classes="panelTitle" />
+              <StackPanel Orientation="Horizontal" Spacing="9" ><Path Width="17" Height="17" Stretch="Uniform" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.5" Data="M 3,1 L 10,1 L 14,5 L 14,15 L 3,15 Z M 6,8 L 11,8 M 6,11 L 11,11" VerticalAlignment="Center" /><TextBlock Text="History" Classes="panelTitle" /></StackPanel>
               <StackPanel Spacing="5">
-                <TextBlock Text="Quotation Created" FontWeight="SemiBold" FontSize="12" />
+                <TextBlock Text="Created" FontWeight="SemiBold" FontSize="12" />
                 <TextBlock Text="{Binding Details.Date}" Classes="detailLabel" />
                 <TextBlock Text="{Binding QuotationOriginal}" Classes="detailValue" />
               </StackPanel>
-              <TextBlock Text="No revisions saved." Classes="detailLabel" IsVisible="{Binding !HasRevisions}" />
+              <TextBlock Text="No revisions." Classes="detailLabel" IsVisible="{Binding !HasRevisions}" />
               <ItemsControl ItemsSource="{Binding RevisionLines}">
                 <ItemsControl.ItemTemplate><DataTemplate>
-                  <Border BorderBrush="#E4EBF2" BorderThickness="0,1,0,0" Padding="0,14,0,0" Margin="0,0,0,14">
+                  <Border BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,1,0,0" Padding="0,14,0,0" Margin="0,0,0,14">
                     <Grid ColumnDefinitions="14,*">
-                      <Ellipse Width="7" Height="7" Fill="#DB7D00" VerticalAlignment="Top" Margin="0,4,0,0" />
+                      <Ellipse Width="7" Height="7" Fill="{DynamicResource AccentBrush}" VerticalAlignment="Top" Margin="0,4,0,0" />
                       <StackPanel Grid.Column="1" Spacing="6">
                         <TextBlock Text="{Binding Sequence, StringFormat='Revision {0}'}" FontWeight="SemiBold" FontSize="12" />
                         <TextBlock Text="{Binding Date}" Classes="detailLabel" />
@@ -192,9 +209,23 @@
           </Border>
           <Border Classes="quotationPanel">
             <StackPanel Spacing="10">
-              <TextBlock Text="Quick Actions" Classes="panelTitle" Margin="0,0,0,4" />
-              <Button Content="New Cost Estimate" Classes="quotationPrimary" Command="{Binding NewEstimateCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
-              <Button Content="Project Records" Command="{Binding OpenProjectsCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+              <StackPanel Orientation="Horizontal" Spacing="9" ><Path Width="17" Height="17" Stretch="Uniform" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.5" Data="M 3,1 L 10,1 L 14,5 L 14,15 L 3,15 Z M 6,8 L 11,8 M 6,11 L 11,11" VerticalAlignment="Center" /><TextBlock Text="Actions" Classes="panelTitle" Margin="0,0,0,4" /></StackPanel>
+              <Button Content="Edit quotation" Command="{Binding EditQuotationCommand}" IsEnabled="{Binding CanSavePdf}"
+                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" AutomationProperties.Name="Edit saved quotation" />
+              <Button Click="SaveCustomerPdf" IsEnabled="{Binding CanSavePdf}" Classes="quotationPrimary"
+                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" AutomationProperties.Name="Save customer quotation PDF">
+                <StackPanel Orientation="Horizontal" Spacing="7">
+                  <Path Width="13" Height="13" Stretch="Uniform" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5"
+                        Data="M 3,1 L 10,1 L 14,5 L 14,15 L 3,15 Z M 10,1 L 10,5 L 14,5 M 6,9 L 11,9 M 6,12 L 11,12" VerticalAlignment="Center" />
+                  <TextBlock Text="Save PDF" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Classes="quotationPrimary" Command="{Binding NewEstimateCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"  AutomationProperties.Name="New Cost Estimate">
+          <StackPanel Orientation="Horizontal" Spacing="7"><Path Width="13" Height="13" Stretch="Uniform" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" Data="M 8,1 L 8,15 M 1,8 L 15,8" VerticalAlignment="Center" /><TextBlock Text="New estimate" VerticalAlignment="Center" /></StackPanel>
+        </Button>
+              <Button Command="{Binding OpenProjectsCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"  AutomationProperties.Name="Project Records">
+          <StackPanel Orientation="Horizontal" Spacing="7"><Path Width="13" Height="13" Stretch="Uniform" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" Data="M 1,3 L 6,3 L 8,6 L 15,6 L 15,14 L 1,14 Z" VerticalAlignment="Center" /><TextBlock Text="Projects" VerticalAlignment="Center" /></StackPanel>
+        </Button>
             </StackPanel>
           </Border>
         </StackPanel>
