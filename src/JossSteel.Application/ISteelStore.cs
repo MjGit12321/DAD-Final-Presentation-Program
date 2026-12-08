@@ -23,6 +23,7 @@ public interface ISteelStore
     Task<List<Quotation>> QuotationsAsync(int projectId);
     Task<Quotation> SaveQuotationAsync(int projectId, int estimateId, Func<Estimate, Quotation> prepare);
     Task ReviseQuotationAsync(int quotationId, Func<Quotation, QuotationRevision> prepare);
+    Task SaveQuotationRemarksAsync(int quotationId, string expectedRemarks, string remarks);
 }
 
 public interface ISampleWorkspace

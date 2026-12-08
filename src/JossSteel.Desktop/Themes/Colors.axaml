@@ -2,37 +2,39 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Light">
-      <SolidColorBrush x:Key="CanvasBrush" Color="#F5F6F6" />
+      <SolidColorBrush x:Key="ErrorTextBrush" Color="#B42318" />
+      <SolidColorBrush x:Key="CanvasBrush" Color="#EDF1F5" />
       <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF" />
-      <SolidColorBrush x:Key="InsetBrush" Color="#F5F7FA" />
-      <SolidColorBrush x:Key="TableHeaderBrush" Color="#F0F4F8" />
-      <SolidColorBrush x:Key="TextBrush" Color="#263143" />
-      <SolidColorBrush x:Key="SecondaryTextBrush" Color="#4C5C70" />
-      <SolidColorBrush x:Key="MutedTextBrush" Color="#778092" />
-      <SolidColorBrush x:Key="BorderBrush" Color="#E1E6EC" />
-      <SolidColorBrush x:Key="SeparatorBrush" Color="#ECF0F4" />
-      <SolidColorBrush x:Key="AccentBrush" Color="#DB7D00" />
-      <SolidColorBrush x:Key="AccentTextBrush" Color="#BD6B00" />
-      <SolidColorBrush x:Key="WarningTextBrush" Color="#9B620F" />
-      <SolidColorBrush x:Key="AccentBorderBrush" Color="#EDB569" />
-      <SolidColorBrush x:Key="PrimaryBrush" Color="#DB7D00" />
-      <SolidColorBrush x:Key="PrimaryHoverBrush" Color="#C67000" />
-      <SolidColorBrush x:Key="PrimaryPressedBrush" Color="#AD6100" />
-      <SolidColorBrush x:Key="SelectedBrush" Color="#FFF4E6" />
-      <SolidColorBrush x:Key="WarmSurfaceBrush" Color="#FFF8EF" />
-      <SolidColorBrush x:Key="WarmBorderBrush" Color="#F5E3CB" />
-      <SolidColorBrush x:Key="NeutralBadgeBrush" Color="#F1F3F6" />
-      <SolidColorBrush x:Key="SuccessSurfaceBrush" Color="#DCFCE7" />
-      <SolidColorBrush x:Key="SuccessTextBrush" Color="#16864A" />
-      <SolidColorBrush x:Key="TotalSurfaceBrush" Color="#EFF6FF" />
-      <SolidColorBrush x:Key="TotalTextBrush" Color="#263F5D" />
-      <SolidColorBrush x:Key="MetricTextBrush" Color="#164B48" />
-      <SolidColorBrush x:Key="SidebarBrush" Color="#161A1C" />
-      <SolidColorBrush x:Key="SidebarActiveBrush" Color="#24292B" />
-      <SolidColorBrush x:Key="SidebarTextBrush" Color="#F5F6F6" />
-      <SolidColorBrush x:Key="SidebarDividerBrush" Color="#2C3133" />
+      <SolidColorBrush x:Key="InsetBrush" Color="#F3F6FA" />
+      <SolidColorBrush x:Key="TableHeaderBrush" Color="#E4EBF3" />
+      <SolidColorBrush x:Key="TextBrush" Color="#1C2D42" />
+      <SolidColorBrush x:Key="SecondaryTextBrush" Color="#40536B" />
+      <SolidColorBrush x:Key="MutedTextBrush" Color="#596B80" />
+      <SolidColorBrush x:Key="BorderBrush" Color="#C8D3E0" />
+      <SolidColorBrush x:Key="SeparatorBrush" Color="#DDE5EE" />
+      <SolidColorBrush x:Key="AccentBrush" Color="#B86A16" />
+      <SolidColorBrush x:Key="AccentTextBrush" Color="#8C4A0A" />
+      <SolidColorBrush x:Key="WarningTextBrush" Color="#86510C" />
+      <SolidColorBrush x:Key="AccentBorderBrush" Color="#CB9A60" />
+      <SolidColorBrush x:Key="PrimaryBrush" Color="#A85A00" />
+      <SolidColorBrush x:Key="PrimaryHoverBrush" Color="#914D00" />
+      <SolidColorBrush x:Key="PrimaryPressedBrush" Color="#783F00" />
+      <SolidColorBrush x:Key="SelectedBrush" Color="#F9EBD9" />
+      <SolidColorBrush x:Key="WarmSurfaceBrush" Color="#FFF6E9" />
+      <SolidColorBrush x:Key="WarmBorderBrush" Color="#E5C69F" />
+      <SolidColorBrush x:Key="NeutralBadgeBrush" Color="#E7EDF4" />
+      <SolidColorBrush x:Key="SuccessSurfaceBrush" Color="#E1F1E8" />
+      <SolidColorBrush x:Key="SuccessTextBrush" Color="#216443" />
+      <SolidColorBrush x:Key="TotalSurfaceBrush" Color="#E4EDF8" />
+      <SolidColorBrush x:Key="TotalTextBrush" Color="#203F65" />
+      <SolidColorBrush x:Key="MetricTextBrush" Color="#245B62" />
+      <SolidColorBrush x:Key="SidebarBrush" Color="#172230" />
+      <SolidColorBrush x:Key="SidebarActiveBrush" Color="#293A4E" />
+      <SolidColorBrush x:Key="SidebarTextBrush" Color="#F0F4FA" />
+      <SolidColorBrush x:Key="SidebarDividerBrush" Color="#36475C" />
     </ResourceDictionary>
     <ResourceDictionary x:Key="Dark">
+      <SolidColorBrush x:Key="ErrorTextBrush" Color="#FFB4AB" />
       <SolidColorBrush x:Key="CanvasBrush" Color="#13191F" />
       <SolidColorBrush x:Key="SurfaceBrush" Color="#1D2530" />
       <SolidColorBrush x:Key="InsetBrush" Color="#242E3A" />

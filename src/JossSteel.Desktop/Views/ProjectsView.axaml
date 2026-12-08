@@ -1,7 +1,24 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:validation="using:JossSteel.Desktop.Validation"
              x:Class="JossSteel.Desktop.Views.ProjectsView"
              x:CompileBindings="False">
+  <UserControl.Resources>
+    <DataTemplate x:Key="AddProjectForm">
+      <StackPanel Spacing="16">
+        <TextBlock Text="{Binding SelectedCustomer.Value.Name}" Classes="formHint" TextWrapping="Wrap" />
+        <TextBlock Text="Project name *" Classes="formLabel" />
+        <StackPanel  Spacing="4">
+              <Border BorderThickness="2" CornerRadius="5" BorderBrush="{Binding Tag.ErrorBorder, ElementName=ValidatedField12}">
+                <TextBox x:Name="ValidatedField12" validation:InputValidation.Rule="Text120" Text="{Binding ProjectName}" PlaceholderText="Enter project name" AutomationProperties.Name="New project name" />
+              </Border>
+              <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField12}"
+                         IsVisible="{Binding Tag.HasError, ElementName=ValidatedField12}"
+                         Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+            </StackPanel>
+      </StackPanel>
+    </DataTemplate>
+  </UserControl.Resources>
   <UserControl.Styles>
     <Style Selector="Border.projectPanel">
       <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
@@ -69,31 +86,12 @@
         <StackPanel Spacing="16">
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center"><Path Width="17" Height="17" Stretch="Uniform" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.5" Data="M 1,3 L 6,3 L 8,6 L 15,6 L 15,14 L 1,14 Z" VerticalAlignment="Center" /><TextBlock Text="Projects" FontSize="24" FontWeight="SemiBold" /></StackPanel>
-            <Button Grid.Column="1" Command="{Binding ShowProjectFormCommand}" Classes="projectPrimary"
-                    IsVisible="{Binding !IsProjectFormOpen}" IsEnabled="{Binding HasSelectedCustomer}"  AutomationProperties.Name="+  Add Project">
+            <Button Grid.Column="1" Click="OpenProjectDialog" Classes="projectPrimary"
+                    IsEnabled="{Binding HasSelectedCustomer}"  AutomationProperties.Name="+  Add Project">
           <StackPanel Orientation="Horizontal" Spacing="7"><Path Width="13" Height="13" Stretch="Uniform" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" Data="M 8,1 L 8,15 M 1,8 L 15,8" VerticalAlignment="Center" /><TextBlock Text="Add project" VerticalAlignment="Center" /></StackPanel>
         </Button>
           </Grid>
           <TextBlock Text="Select a customer first." Classes="formHint" TextWrapping="Wrap" IsVisible="{Binding !HasSelectedCustomer}" />
-
-          <Border Background="{DynamicResource InsetBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="5" Padding="18" IsVisible="{Binding IsProjectFormOpen}">
-            <StackPanel Spacing="14" IsEnabled="{Binding !Workspace.Busy}">
-              <TextBlock Text="Add Project" FontSize="15" FontWeight="SemiBold" />
-              <TextBlock Text="{Binding SelectedCustomer.Value.Name, StringFormat='For customer: {0}'}" Classes="formHint" TextWrapping="Wrap" />
-              <StackPanel Spacing="6">
-                <TextBlock Text="Project Name *" Classes="formLabel" />
-                <TextBox AutomationProperties.Name="New project name" Text="{Binding ProjectName}" PlaceholderText="Enter project name" />
-              </StackPanel>
-              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
-                <Button Command="{Binding HideProjectFormCommand}"  AutomationProperties.Name="Cancel">
-          <StackPanel Orientation="Horizontal" Spacing="7"><Path Width="13" Height="13" Stretch="Uniform" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" Data="M 3,3 L 13,13 M 13,3 L 3,13" VerticalAlignment="Center" /><TextBlock Text="Cancel" VerticalAlignment="Center" /></StackPanel>
-        </Button>
-                <Button Command="{Binding AddProjectCommand}" Classes="projectPrimary" IsEnabled="{Binding HasSelectedCustomer}"  AutomationProperties.Name="Save Project">
-          <StackPanel Orientation="Horizontal" Spacing="7"><Path Width="13" Height="13" Stretch="Uniform" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" Data="M 1,1 L 12,1 L 15,4 L 15,15 L 1,15 Z M 4,1 L 4,6 L 11,6 L 11,1 M 4,15 L 4,10 L 12,10 L 12,15" VerticalAlignment="Center" /><TextBlock Text="Save" VerticalAlignment="Center" /></StackPanel>
-        </Button>
-              </StackPanel>
-            </StackPanel>
-          </Border>
 
           <Border BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,1,0,0" Padding="0,16,0,0">
             <Grid ColumnDefinitions="*,Auto">

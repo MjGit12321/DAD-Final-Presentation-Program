@@ -1,231 +1,252 @@
-using System.Globalization;
+﻿using System.Globalization;
 using SkiaSharp;
 
 namespace JossSteel.Desktop.Export;
 
-// Only customer-facing fields belong here. Never pass an Estimate, CostRow, or markup to the renderer.
+// Only customer-facing fields belong here. Internal prices and markup never enter the renderer.
 public sealed record CustomerQuotationMaterial(string Description, string Quantity);
 public sealed record CustomerQuotationDocument(string Number, string Date, int Revision, string Customer,
     string PhoneNumber, string Email, string Project, string Dimensions,
     IReadOnlyList<CustomerQuotationMaterial> Materials, long TotalCents, string ValidUntil, string RecordName);
+public sealed record RenderedQuotationPdf(byte[] PdfBytes, IReadOnlyList<byte[]> PreviewPages);
 
 public static class CustomerQuotationPdf
 {
-    public static byte[] Render(CustomerQuotationDocument quotation)
+    public const float PageWidth = 595.28f;
+    public const float PageHeight = 841.89f;
+    public static byte[] Render(CustomerQuotationDocument quotation) => Create(quotation, false).PdfBytes;
+    public static RenderedQuotationPdf RenderWithPreview(CustomerQuotationDocument quotation) => Create(quotation, true);
+
+    private static RenderedQuotationPdf Create(CustomerQuotationDocument quotation, bool includePreview)
     {
+        using var logoStream = typeof(CustomerQuotationPdf).Assembly.GetManifestResourceStream("JossSteel.Assets.joss-logo.jpg")
+            ?? throw new IOException("The company logo is unavailable.");
+        using var logo = SKImage.FromEncodedData(logoStream)
+            ?? throw new IOException("The company logo could not be read.");
         using var output = new MemoryStream();
         using var document = SKDocument.CreatePdf(output, new SKDocumentPdfMetadata
         {
-            Title = $"Quotation {quotation.Number}",
-            Author = "Joss Steel Fabrication Services"
+            Title = quotation.RecordName, Author = "Joss Steel Fabrication Services"
         }) ?? throw new IOException("Could not create the quotation PDF.");
         using var regularFace = SKTypeface.FromFamilyName("Arial", SKFontStyle.Normal);
         using var boldFace = SKTypeface.FromFamilyName("Arial", SKFontStyle.Bold);
-        using var body = new SKFont(regularFace, 9);
-        using var bold = new SKFont(boldFace, 9);
+        using var body = new SKFont(regularFace, 9.5f);
+        using var bold = new SKFont(boldFace, 9.5f);
         using var title = new SKFont(boldFace, 16);
         using var company = new SKFont(boldFace, 22);
-        using var small = new SKFont(regularFace, 8);
-        using var ink = new SKPaint { Color = SKColors.Black, IsAntialias = true };
+        using var small = new SKFont(regularFace, 8.5f);
+        using var ink = new SKPaint { Color = new SKColor(30, 41, 59), IsAntialias = true };
+        using var muted = new SKPaint { Color = new SKColor(83, 98, 117), IsAntialias = true };
         using var white = new SKPaint { Color = SKColors.White, IsAntialias = true };
         using var navy = new SKPaint { Color = new SKColor(26, 54, 93), IsAntialias = true };
         using var tableFill = new SKPaint { Color = new SKColor(216, 228, 188), IsAntialias = true };
-        using var totalFill = new SKPaint { Color = new SKColor(253, 233, 217), IsAntialias = true };
-        using var termsFill = new SKPaint { Color = new SKColor(255, 255, 0), IsAntialias = true };
-        using var rule = new SKPaint { Color = SKColors.Black, Style = SKPaintStyle.Stroke, StrokeWidth = 0.7f, IsAntialias = true };
-
-        const float pageWidth = 595.28f, pageHeight = 841.89f, margin = 50, right = pageWidth - margin;
-        const float bottom = pageHeight - 65;
-        // The company template has five columns. The one project is sold as one complete set.
-        float[] columns = [margin, margin + 38, margin + 86, right - 183, right - 97, right];
+        using var totalFill = new SKPaint { Color = new SKColor(253, 238, 216), IsAntialias = true };
+        using var termsFill = new SKPaint { Color = new SKColor(255, 247, 216), IsAntialias = true };
+        using var rule = new SKPaint { Color = new SKColor(174, 185, 199), Style = SKPaintStyle.Stroke, StrokeWidth = 0.6f, IsAntialias = true };
+        using var recorder = new SKPictureRecorder();
+        SKPicture? contentPicture = null;
+        SKPicture? pagePicture = null;
+        const float margin = 42, right = PageWidth - margin;
+        // This conservative text-derived recording bound avoids clipping before fitting the complete form.
+        var textLength = (long)quotation.Customer.Length + quotation.PhoneNumber.Length + quotation.Email.Length +
+            quotation.Project.Length + quotation.Dimensions.Length + quotation.Materials.Sum(m => (long)m.Description.Length + m.Quantity.Length + 16);
+        var contentBound = PageHeight + 24f * (textLength + 2048);
+        float[] columns = [margin, margin + 50, margin + 140, right - 166, right - 83, right];
         SKCanvas canvas = null!;
         float y = 0;
-        var page = 0;
 
         void Draw(string text, float x, float baseline, SKFont font, SKPaint paint) =>
             canvas.DrawText(text, x, baseline, SKTextAlign.Left, font, paint);
-
         void Center(string text, float left, float width, float baseline, SKFont font, SKPaint paint) =>
             Draw(text, left + (width - font.MeasureText(text)) / 2, baseline, font, paint);
-
         void Box(float left, float top, float width, float height, SKPaint? background = null)
         {
-            if (background is not null)
-                canvas.DrawRect(left, top, width, height, background);
+            if (background is not null) canvas.DrawRect(left, top, width, height, background);
             canvas.DrawRect(left, top, width, height, rule);
         }
-
-        void NewPage()
+        void BeginLayout()
         {
-            if (page > 0)
-                document.EndPage();
-            canvas = document.BeginPage(pageWidth, pageHeight);
-            page++;
+            canvas = recorder.BeginRecording(SKRect.Create(PageWidth, contentBound));
             Box(margin, margin, right - margin, 66, navy);
-            // Reserved for the company logo when its image is supplied.
-            canvas.DrawRect(margin + 9, margin + 9, 68, 48, white);
-            Center("JOSS STEEL", margin + 86, right - margin - 94, margin + 29, company, white);
-            Center("FABRICATION SERVICES", margin + 86, right - margin - 94, margin + 51, title, white);
-            Box(margin, margin + 66, right - margin, 20);
-            Center("Roll up Door  |  Steel Doors  |  Steel windows", margin, right - margin, margin + 80, bold, ink);
-            Box(margin, margin + 86, right - margin, 25);
-            Center("SALES QUOTATION", margin, right - margin, margin + 104, title, ink);
-            Draw($"{quotation.Number}{(quotation.Revision > 0 ? $" - Revision {quotation.Revision}" : "")}  |  Page {page}",
-                margin, pageHeight - 32, small, ink);
-            y = margin + 111;
+            // Fit the supplied logo without cropping or changing its proportions.
+            canvas.DrawRect(margin + 10, margin + 9, 65, 48, white);
+            var logoScale = Math.Min(65f / logo.Width, 48f / logo.Height);
+            var logoWidth = logo.Width * logoScale;
+            var logoHeight = logo.Height * logoScale;
+            var logoBounds = SKRect.Create(margin + 10 + (65 - logoWidth) / 2,
+                margin + 9 + (48 - logoHeight) / 2, logoWidth, logoHeight);
+            canvas.DrawImage(logo, logoBounds, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None));
+            Center("JOSS STEEL", margin + 85, right - margin - 95, margin + 29, company, white);
+            Center("FABRICATION SERVICES", margin + 85, right - margin - 95, margin + 51, title, white);
+            Box(margin, margin + 66, right - margin, 25);
+            Center("Roll up Door  |  Steel Doors  |  Steel windows", margin, right - margin, margin + 83, small, muted);
+            Box(margin, margin + 91, right - margin, 29);
+            Center("SALES QUOTATION", margin, right - margin, margin + 109, title, ink);
+            y = margin + 120;
         }
-
-        void EnsureSpace(float height)
+        void InfoRow(string leftLabel, string leftValue, string rightLabel, string rightValue)
         {
-            if (y + height > bottom)
-                NewPage();
-        }
-
-        void DetailsRow(string leftLabel, string leftValue, string rightLabel, string rightValue)
-        {
-            var leftLines = Wrap(leftValue, body, 174).ToArray();
-            var rightLines = Wrap(rightValue, body, 126).ToArray();
-            var height = Math.Max(1, Math.Max(leftLines.Length, rightLines.Length)) * 13 + 7;
-            EnsureSpace(height);
+            var leftLines = Wrap(leftValue, body, 192).ToArray();
+            var rightLines = Wrap(rightValue, body, right - margin - 364).ToArray();
+            var height = Math.Max(1, Math.Max(leftLines.Length, rightLines.Length)) * 14 + 10;
             Box(margin, y, right - margin, height);
-            Draw(leftLabel, margin + 6, y + 15, bold, ink);
-            Draw(rightLabel, margin + 286, y + 15, bold, ink);
-            for (var i = 0; i < leftLines.Length; i++)
-                Draw(leftLines[i], margin + 72, y + 15 + i * 13, body, ink);
-            for (var i = 0; i < rightLines.Length; i++)
-                Draw(rightLines[i], margin + 361, y + 15 + i * 13, body, ink);
+            Draw(leftLabel, margin + 5, y + 17, small, muted);
+            Draw(rightLabel, margin + 280, y + 17, small, muted);
+            for (var i = 0; i < leftLines.Length; i++) Draw(leftLines[i], margin + 70, y + 17 + i * 14, body, ink);
+            for (var i = 0; i < rightLines.Length; i++) Draw(rightLines[i], margin + 356, y + 17 + i * 14, body, ink);
             y += height;
         }
-
         void TableHeader()
         {
-            string[] headings = ["QTY", "UNIT", "ITEM'S DESCRIPTION", "UNIT PRICE", "AMOUNT"];
-            for (var i = 0; i < headings.Length; i++)
-            {
-                Box(columns[i], y, columns[i + 1] - columns[i], 27, tableFill);
-                Center(headings[i], columns[i], columns[i + 1] - columns[i], y + 18, bold, ink);
-            }
-            y += 27;
-        }
-
-        NewPage();
-        DetailsRow("NAME :", quotation.Customer, "DATE :", quotation.Date);
-        DetailsRow("CONTACT :", quotation.PhoneNumber, "PROJECT :", quotation.Project);
-        DetailsRow("ADDRESS :", "", "VALID UNTIL :", quotation.ValidUntil);
-        DetailsRow("COMPANY :", "", "CONTROL NO.", quotation.Number);
-        if (!string.IsNullOrWhiteSpace(quotation.Email))
-            DetailsRow("EMAIL :", quotation.Email, "", "");
-        y += 12;
-        EnsureSpace(100);
-        Box(margin, y, right - margin, 25);
-        Center("MANUAL ROLL UP DOOR", margin, right - margin, y + 17, bold, ink);
-        y += 25;
-        TableHeader();
-
-        var descriptionWidth = columns[3] - columns[2] - 14;
-        var description = new List<string>();
-        description.AddRange(Wrap(quotation.Project, bold, descriptionWidth));
-        description.AddRange(Wrap(quotation.Dimensions, body, descriptionWidth));
-        description.Add("");
-        description.Add("MATERIALS / SPECIFICATIONS:");
-        foreach (var material in quotation.Materials)
-            description.AddRange(Wrap($"- {material.Description} ({material.Quantity})", body, descriptionWidth));
-
-        var total = $"PHP {quotation.TotalCents / 100m:N2}";
-        var priceFont = bold;
-        // Keep normal prices on one line; wrap unusually large saved totals inside their cells.
-        using var compactPrice = new SKFont(boldFace, 7);
-        if (priceFont.MeasureText(total) > columns[4] - columns[3] - 10)
-            priceFont = compactPrice;
-        var priceLines = Wrap(total, priceFont, columns[4] - columns[3] - 10).ToArray();
-        var offset = 0;
-        var firstPart = true;
-        while (offset < description.Count)
-        {
-            var availableLines = (int)((bottom - y - 18) / 13);
-            if (availableLines < 3 || bottom - y < 110)
-            {
-                NewPage();
-                TableHeader();
-                availableLines = (int)((bottom - y - 18) / 13);
-            }
-            var count = Math.Min(availableLines, description.Count - offset);
-            var height = Math.Max(110, count * 13 + 18);
+            Box(margin, y, right - margin, 26);
+            Center("MANUAL ROLL UP DOOR", margin, right - margin, y + 18, bold, ink);
+            y += 26;
+            string[][] headings = [["QTY"], ["UNIT"], ["ITEM'S DESCRIPTION"], ["UNIT PRICE", "(PHP)"], ["AMOUNT", "(PHP)"]];
             for (var col = 0; col < 5; col++)
-                Box(columns[col], y, columns[col + 1] - columns[col], height);
-            if (firstPart)
             {
-                Center("1", columns[0], columns[1] - columns[0], y + 22, body, ink);
-                Center("SET", columns[1], columns[2] - columns[1], y + 22, body, ink);
-                for (var i = 0; i < priceLines.Length; i++)
+                Box(columns[col], y, columns[col + 1] - columns[col], 34, tableFill);
+                for (var i = 0; i < headings[col].Length; i++)
+                    Center(headings[col][i], columns[col], columns[col + 1] - columns[col], y + 14 + i * 12, small, ink);
+            }
+            y += 34;
+        }
+        try
+        {
+            BeginLayout();
+            InfoRow("NAME", quotation.Customer, "DATE", quotation.Date);
+            InfoRow("CONTACT", quotation.PhoneNumber, "PROJECT", quotation.Project);
+            InfoRow("ADDRESS", "", "VALID UNTIL", quotation.ValidUntil);
+            InfoRow("COMPANY", "", "CONTROL NO.", quotation.Number);
+            if (!string.IsNullOrWhiteSpace(quotation.Email)) InfoRow("EMAIL", quotation.Email, "", "");
+            y += 14;
+
+            // Match the company sample: one complete set, with specifications inside its description cell.
+            var descriptionWidth = columns[3] - columns[2] - 20;
+            var description = new List<(string Text, bool Heading, float Gap)>();
+            foreach (var line in Wrap(quotation.Project, bold, descriptionWidth)) description.Add((line, true, 0));
+            foreach (var line in Wrap(quotation.Dimensions, body, descriptionWidth)) description.Add((line, false, 0));
+            if (quotation.Materials.Count > 0)
+            {
+                description.Add(("", false, 0));
+                description.Add(("MATERIALS / SPECIFICATIONS:", true, 3));
+                foreach (var material in quotation.Materials)
                 {
-                    Center(priceLines[i], columns[3], columns[4] - columns[3], y + 22 + i * 12, priceFont, ink);
-                    Center(priceLines[i], columns[4], columns[5] - columns[4], y + 22 + i * 12, priceFont, ink);
+                    var lines = Wrap($"- {material.Description} ({material.Quantity})", body, descriptionWidth).ToArray();
+                    for (var i = 0; i < lines.Length; i++) description.Add((lines[i], false, i == lines.Length - 1 ? 3 : 0));
                 }
             }
-            for (var i = 0; i < count; i++)
-                Draw(description[offset + i], columns[2] + 7, y + 19 + i * 13, body, ink);
-            y += height;
-            offset += count;
-            firstPart = false;
-            if (offset < description.Count)
+            var amount = (quotation.TotalCents / 100m).ToString("N2", CultureInfo.CurrentCulture);
+            var amountLines = Wrap(amount, bold, 63).ToArray();
+            var itemHeight = Math.Max(70, Math.Max(description.Sum(line => 14 + line.Gap), amountLines.Length * 15) + 24);
+            var totalHeight = Math.Max(32, amountLines.Length * 15 + 18);
+            TableHeader();
+            for (var col = 0; col < 5; col++) Box(columns[col], y, columns[col + 1] - columns[col], itemHeight);
+            var centerY = y + itemHeight / 2 + 4;
+            Center("1", columns[0], columns[1] - columns[0], centerY, body, ink);
+            Center("SET", columns[1], columns[2] - columns[1], centerY, body, ink);
+            for (var i = 0; i < amountLines.Length; i++)
             {
-                NewPage();
-                TableHeader();
+                var priceY = centerY - (amountLines.Length - 1) * 7.5f + i * 15;
+                Center(amountLines[i], columns[3], columns[4] - columns[3], priceY, bold, ink);
+                Center(amountLines[i], columns[4], columns[5] - columns[4], priceY, bold, ink);
             }
-        }
-
-        var totalHeight = Math.Max(28, priceLines.Length * 12 + 12);
-        EnsureSpace(totalHeight);
-        Box(columns[3], y, right - columns[3], totalHeight, totalFill);
-        canvas.DrawLine(columns[4], y, columns[4], y + totalHeight, rule);
-        Center("Total Amount", columns[3], columns[4] - columns[3], y + 18, bold, ink);
-        for (var i = 0; i < priceLines.Length; i++)
-            Center(priceLines[i], columns[4], columns[5] - columns[4], y + 18 + i * 12, priceFont, ink);
-        y += totalHeight + 18;
-
-        // Company-approved wording from the sample; no customer-specific names or dates are copied.
-        EnsureSpace(158);
-        const float paymentWidth = 65, termsWidth = 155;
-        var guaranteeLeft = margin + paymentWidth + termsWidth;
-        var guaranteeWidth = right - guaranteeLeft;
-        Box(margin, y, paymentWidth, 100);
-        Box(margin + paymentWidth, y, termsWidth, 22, termsFill);
-        Box(guaranteeLeft, y, guaranteeWidth, 22, termsFill);
-        Box(margin + paymentWidth, y + 22, termsWidth, 78);
-        Box(guaranteeLeft, y + 22, guaranteeWidth, 78);
-        Center("Payments", margin, paymentWidth, y + 55, body, ink);
-        Center("Terms and Condition", margin + paymentWidth, termsWidth, y + 15, bold, ink);
-        Center("Guarantee", guaranteeLeft, guaranteeWidth, y + 15, bold, ink);
-        Draw("50% Downpayment", margin + paymentWidth + 7, y + 41, body, ink);
-        var paymentY = y + 64;
-        foreach (var line in Wrap("50% Full payment upon delivery", body, termsWidth - 14))
-        {
-            Draw(line, margin + paymentWidth + 7, paymentY, body, ink);
-            paymentY += 13;
-        }
-        var guaranteeY = y + 39;
-        foreach (var note in new[]
-        {
-            "- Price is subject to change w/o prior notice",
-            "- This form is not a contract, please submit it to our office for confirmation, approval and contract"
-        })
-        {
-            foreach (var line in Wrap(note, body, guaranteeWidth - 14))
+            var lineY = y + 21;
+            foreach (var line in description)
             {
-                Draw(line, guaranteeLeft + 7, guaranteeY, body, ink);
-                guaranteeY += 12;
+                Draw(line.Text, columns[2] + 10, lineY, line.Heading ? bold : body, ink);
+                lineY += 14 + line.Gap;
             }
-            guaranteeY += 4;
+            y += itemHeight;
+            Box(columns[3], y, right - columns[3], totalHeight, totalFill);
+            canvas.DrawLine(columns[4], y, columns[4], y + totalHeight, rule);
+            Center("Total Amount", columns[3], columns[4] - columns[3], y + 21, bold, ink);
+            for (var i = 0; i < amountLines.Length; i++) Center(amountLines[i], columns[4], columns[5] - columns[4], y + 21 + i * 15, bold, ink);
+            y += totalHeight + 22;
+
+            // Measure the terms and keep the complete block with the signature lines.
+            var paymentLabelWidth = columns[1] - margin;
+            var termsLeft = columns[1];
+            var termsWidth = columns[2] - columns[1];
+            var guaranteeLeft = columns[2];
+            var guaranteeWidth = right - guaranteeLeft;
+            var payments = new[] { "50% Downpayment", "50% Full payment upon delivery" };
+            var notes = new[] { "Price is subject to change w/o prior notice",
+                "This form is not a contract, please submit it to our office for confirmation, approval and contract" };
+            var paymentLines = payments.Select(text => Wrap(text, body, termsWidth - 16).ToArray()).ToArray();
+            var noteLines = notes.Select(text => Wrap(text, body, guaranteeWidth - 24).ToArray()).ToArray();
+            var termHeading = Wrap("Terms and Condition", bold, termsWidth - 16).ToArray();
+            var termsHeaderHeight = Math.Max(30, termHeading.Length * 12 + 14);
+            var termsHeight = Math.Max(paymentLines.Sum(lines => lines.Length * 15 + 9), noteLines.Sum(lines => lines.Length * 15 + 9)) + 20;
+            Box(margin, y, paymentLabelWidth, termsHeaderHeight);
+            Box(termsLeft, y, termsWidth, termsHeaderHeight, termsFill);
+            Box(guaranteeLeft, y, guaranteeWidth, termsHeaderHeight, termsFill);
+            for (var i = 0; i < termHeading.Length; i++)
+                Center(termHeading[i], termsLeft, termsWidth, y + 16 + i * 12, bold, ink);
+            Draw("Guarantee", guaranteeLeft + 12, y + 20, bold, ink);
+            y += termsHeaderHeight;
+            Box(margin, y, paymentLabelWidth, termsHeight);
+            Box(termsLeft, y, termsWidth, termsHeight);
+            Box(guaranteeLeft, y, guaranteeWidth, termsHeight);
+            Center("Payments", margin, paymentLabelWidth, y + termsHeight / 2 + 3, small, ink);
+            var paymentY = y + 21;
+            foreach (var paragraph in paymentLines)
+            {
+                foreach (var line in paragraph) { Draw(line, termsLeft + 8, paymentY, body, ink); paymentY += 15; }
+                paymentY += 9;
+            }
+            var noteY = y + 21;
+            foreach (var paragraph in noteLines)
+            {
+                foreach (var line in paragraph) { Draw(line, guaranteeLeft + 12, noteY, body, ink); noteY += 15; }
+                noteY += 9;
+            }
+            y += termsHeight + 44;
+            Draw("Prepared by:", margin, y, body, ink);
+            canvas.DrawLine(margin + 64, y + 4, margin + 228, y + 4, rule);
+            Draw("Checked by:", margin + 274, y, body, ink);
+            canvas.DrawLine(margin + 337, y + 4, right, y + 4, rule);
+            contentPicture = recorder.EndRecording() ?? throw new IOException("Could not prepare the quotation layout.");
+
+            // Fit the complete company form on one A4 page, retaining every row, term and signature.
+            // Replay this same fitted page for the PDF and modal, rather than paginating either output.
+            var contentHeight = y + 8 - margin;
+            var availableHeight = PageHeight - margin - 52;
+            var scale = Math.Min(1f, availableHeight / contentHeight);
+            using var pageRecorder = new SKPictureRecorder();
+            canvas = pageRecorder.BeginRecording(SKRect.Create(PageWidth, PageHeight));
+            canvas.Save();
+            canvas.Translate((PageWidth - PageWidth * scale) / 2, margin * (1 - scale));
+            canvas.Scale(scale);
+            canvas.DrawPicture(contentPicture);
+            canvas.Restore();
+            canvas.DrawLine(margin, PageHeight - 35, right, PageHeight - 35, rule);
+            Draw($"{quotation.Number}{(quotation.Revision > 0 ? $" - Revision {quotation.Revision}" : "")}", margin, PageHeight - 21, small, muted);
+            Draw("Page 1 of 1", right - 48, PageHeight - 21, small, muted);
+            pagePicture = pageRecorder.EndRecording() ?? throw new IOException("Could not prepare the quotation page.");
+            var pdfCanvas = document.BeginPage(PageWidth, PageHeight);
+            pdfCanvas.DrawPicture(pagePicture);
+            document.EndPage();
+
+            var previews = new List<byte[]>();
+            if (includePreview)
+            {
+                using var surface = SKSurface.Create(new SKImageInfo((int)Math.Ceiling(PageWidth * 2), (int)Math.Ceiling(PageHeight * 2)))
+                    ?? throw new IOException("Could not prepare the PDF preview.");
+                surface.Canvas.Clear(SKColors.White);
+                surface.Canvas.Scale(2);
+                surface.Canvas.DrawPicture(pagePicture);
+                using var image = surface.Snapshot();
+                using var png = image.Encode(SKEncodedImageFormat.Png, 100) ?? throw new IOException("Could not prepare the PDF preview.");
+                previews.Add(png.ToArray());
+            }
+            document.Close();
+            return new RenderedQuotationPdf(output.ToArray(), previews);
         }
-        y += 149;
-        Draw("Prepared by:", margin, y, body, ink);
-        canvas.DrawLine(margin + 58, y + 3, margin + 220, y + 3, rule);
-        Draw("Checked by:", margin + 272, y, body, ink);
-        canvas.DrawLine(margin + 330, y + 3, right, y + 3, rule);
-        document.EndPage();
-        document.Close();
-        return output.ToArray();
+        finally
+        {
+            pagePicture?.Dispose();
+            contentPicture?.Dispose();
+        }
     }
 
     private static IEnumerable<string> Wrap(string text, SKFont font, float width)
@@ -234,28 +255,17 @@ public static class CustomerQuotationPdf
         foreach (var word in text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
         {
             var candidate = line.Length == 0 ? word : $"{line} {word}";
-            if (font.MeasureText(candidate) <= width)
-            {
-                line = candidate;
-                continue;
-            }
-            if (line.Length > 0)
-                yield return line;
+            if (font.MeasureText(candidate) <= width) { line = candidate; continue; }
+            if (line.Length > 0) yield return line;
             line = "";
-            // Keep long names and email addresses inside the page without splitting Unicode text elements.
             var elements = StringInfo.GetTextElementEnumerator(word);
             while (elements.MoveNext())
             {
                 var element = elements.GetTextElement();
-                if (line.Length > 0 && font.MeasureText(line + element) > width)
-                {
-                    yield return line;
-                    line = "";
-                }
+                if (line.Length > 0 && font.MeasureText(line + element) > width) { yield return line; line = ""; }
                 line += element;
             }
         }
-        if (line.Length > 0)
-            yield return line;
+        if (line.Length > 0) yield return line;
     }
 }

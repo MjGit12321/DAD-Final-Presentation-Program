@@ -35,6 +35,7 @@ public sealed class Estimate
     public string RecordName { get; set; } = "";
     public int RecordNumber { get; set; }
     public bool IsDraft { get; set; }
+    public bool IsDraftHistory { get; set; }
     public string? DraftJson { get; set; }
     public int Version { get; set; }
     public int ProjectId { get; set; }
@@ -75,6 +76,7 @@ public sealed class EstimateLine
 public sealed class Quotation
 {
     public int Id { get; set; }
+    public string Remarks { get; set; } = "";
     public string RecordName { get; set; } = "";
     public int RecordNumber { get; set; }
     public int EstimateId { get; set; }

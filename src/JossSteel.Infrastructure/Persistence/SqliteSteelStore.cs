@@ -119,21 +119,21 @@ public sealed class SqliteSteelStore(IDbContextFactory<SteelDb> factory) : IStee
         await using var db = await factory.CreateDbContextAsync();
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
         var project = await db.Projects.FindAsync(projectId) ?? throw new BusinessRuleException("Select an existing project.");
-        var draft = draftId.HasValue ? await db.Estimates.SingleOrDefaultAsync(e => e.Id == draftId && e.ProjectId == projectId && e.IsDraft)
+        var previous = draftId.HasValue ? await db.Estimates.SingleOrDefaultAsync(e => e.Id == draftId && e.ProjectId == projectId && e.IsDraft && !e.IsDraftHistory)
             ?? throw new BusinessRuleException("The draft is unavailable. Reload the project records.")
-            : new Estimate { ProjectId = projectId, IsDraft = true };
-        if (draft.Version != expectedVersion)
+            : null;
+        if ((previous?.Version ?? 0) != expectedVersion)
             throw new BusinessRuleException("The draft changed. Reload it before saving.");
+        var draft = new Estimate { ProjectId = projectId, IsDraft = true,
+            RecordNumber = previous?.RecordNumber ?? project.NextDraftNumber++,
+            Version = (previous?.Version ?? 0) + 1 };
+        draft.RecordName = previous?.RecordName ?? RecordNames.Draft(project.Name, draft.RecordNumber);
         draft.DraftJson = json;
         draft.CreatedUtc = updatedUtc;
         draft.RuleSet = "Unfinished draft";
-        draft.Version++;
-        if (!draftId.HasValue)
-        {
-            draft.RecordNumber = project.NextDraftNumber++;
-            draft.RecordName = RecordNames.Draft(project.Name, draft.RecordNumber);
-            db.Estimates.Add(draft);
-        }
+        if (previous is not null)
+            previous.IsDraftHistory = true;
+        db.Estimates.Add(draft);
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
         return draft;
@@ -146,7 +146,7 @@ public sealed class SqliteSteelStore(IDbContextFactory<SteelDb> factory) : IStee
         await using var db = await factory.CreateDbContextAsync();
         await using var transaction = await db.Database.BeginTransactionAsync();
         var project = await db.Projects.FindAsync(projectId) ?? throw new BusinessRuleException("Select an existing project.");
-        var draft = draftId.HasValue ? await db.Estimates.SingleOrDefaultAsync(e => e.Id == draftId && e.ProjectId == projectId && e.IsDraft) : null;
+        var draft = draftId.HasValue ? await db.Estimates.SingleOrDefaultAsync(e => e.Id == draftId && e.ProjectId == projectId && e.IsDraft && !e.IsDraftHistory) : null;
         if (draftId.HasValue && (draft is null || draft.Version != expectedDraftVersion))
             throw new BusinessRuleException("The draft changed. Reload it and review again.");
         var quote = quoteId.HasValue ? await db.Quotations.SingleOrDefaultAsync(q => q.Id == quoteId &&
@@ -185,9 +185,9 @@ public sealed class SqliteSteelStore(IDbContextFactory<SteelDb> factory) : IStee
                 Kind = "Edit", PreviousEstimateId = previousEstimateId, NewEstimateId = estimate.Id });
         }
         estimate.RecordName = $"{quote.RecordName} - Costs R{quote.RevisionNumber}";
-        // The reviewed snapshot replaces only this working draft; all previous finalized estimates remain intact.
+        // Retain the last saved draft as history when its reviewed quotation is finalized.
         if (draft is not null)
-            db.Estimates.Remove(draft);
+            draft.IsDraftHistory = true;
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
         return quote;
@@ -216,6 +216,15 @@ public sealed class SqliteSteelStore(IDbContextFactory<SteelDb> factory) : IStee
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
         return quote;
+    }
+
+    public async Task SaveQuotationRemarksAsync(int quotationId, string expectedRemarks, string remarks)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        var updated = await db.Quotations.Where(q => q.Id == quotationId && q.Remarks == expectedRemarks)
+            .ExecuteUpdateAsync(update => update.SetProperty(q => q.Remarks, remarks));
+        if (updated == 0)
+            throw new BusinessRuleException("The quotation or its remarks changed. Reopen Remarks from the dashboard and try again.");
     }
 
     public async Task ReviseQuotationAsync(int quotationId, Func<Quotation, QuotationRevision> prepare)

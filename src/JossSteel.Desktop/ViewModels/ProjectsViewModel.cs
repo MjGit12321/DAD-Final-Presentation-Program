@@ -13,6 +13,7 @@ public partial class ProjectsViewModel(MainViewModel workspace) : ObservableObje
     internal bool IsRefreshing => refreshingChoices || refreshingCustomers;
     public MainViewModel Workspace => workspace;
     public event EventHandler? CustomerSaved;
+    public event EventHandler? ProjectSaved;
     public bool HasProjects => Projects.Count > 0;
     public bool HasSelectedProject => SelectedProject is not null;
     public bool HasSelectedCustomer => SelectedCustomer is not null;
@@ -39,10 +40,10 @@ public partial class ProjectsViewModel(MainViewModel workspace) : ObservableObje
     [ObservableProperty] private string customerEmail = "";
     [ObservableProperty] private string projectName = "";
     [ObservableProperty] private string projectFilter = "";
-    [ObservableProperty] private bool isProjectFormOpen;
     [ObservableProperty] private IReadOnlyList<Choice<Customer>> customers = [];
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasProjects))] private IReadOnlyList<Choice<Project>> projects = [];
     [ObservableProperty] private IReadOnlyList<Choice<Project>> customerProjects = [];
+    [ObservableProperty] private IReadOnlyList<Choice<Project>> allProjectChoices = [];
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasSelectedCustomer), nameof(SelectedCustomerPhone), nameof(SelectedCustomerEmail))] private Choice<Customer>? selectedCustomer;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ProjectContext), nameof(HasSelectedProject), nameof(QuotationSelectedProject))] private Choice<Project>? selectedProject;
 
@@ -53,28 +54,11 @@ public partial class ProjectsViewModel(MainViewModel workspace) : ObservableObje
         if (refreshingCustomers || oldValue?.Value.Id == newValue?.Value.Id)
             return;
         ProjectName = "";
-        IsProjectFormOpen = false;
         FilterProjects();
     }
 
     [RelayCommand]
     private void ShowAllCustomers() => SelectedCustomer = null;
-
-    [RelayCommand]
-    private void ShowProjectForm()
-    {
-        if (HasSelectedCustomer)
-            IsProjectFormOpen = true;
-    }
-
-    [RelayCommand]
-    private void HideProjectForm()
-    {
-        if (workspace.Busy)
-            return;
-        ProjectName = "";
-        IsProjectFormOpen = false;
-    }
 
     partial void OnSelectedProjectChanged(Choice<Project>? oldValue, Choice<Project>? newValue)
     {
@@ -107,8 +91,8 @@ public partial class ProjectsViewModel(MainViewModel workspace) : ObservableObje
         ProjectFilter = "";
         await ReloadAsync(projectId: id);
         await workspace.LoadProjectRecordsAsync();
-        IsProjectFormOpen = false;
         workspace.Status = "Project saved and selected.";
+        ProjectSaved?.Invoke(this, EventArgs.Empty);
     });
 
     [RelayCommand]
@@ -151,9 +135,10 @@ public partial class ProjectsViewModel(MainViewModel workspace) : ObservableObje
         if (previousCustomerId != SelectedCustomer?.Value.Id)
         {
             ProjectName = "";
-            IsProjectFormOpen = false;
         }
         allProjects = await workspace.Service.ProjectsAsync();
+        AllProjectChoices = allProjects.Select(p => new Choice<Project>(p, $"{p.Name} — {p.Customer.Name}"))
+            .OrderBy(p => p.Value.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
         FilterProjects(projectId);
     }
 

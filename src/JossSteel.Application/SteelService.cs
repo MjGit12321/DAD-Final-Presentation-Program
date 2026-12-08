@@ -10,6 +10,13 @@ public sealed class SteelService(ISteelStore store, EstimateCalculator calculato
     public Task<List<Material>> MaterialsAsync() => store.MaterialsAsync();
     public Task<List<Estimate>> EstimatesAsync(int projectId) => store.EstimatesAsync(projectId);
     public Task<List<Quotation>> QuotationsAsync(int projectId) => store.QuotationsAsync(projectId);
+    public Task SaveQuotationRemarksAsync(int quotationId, string expectedRemarks, string remarks)
+    {
+        remarks = remarks.Trim();
+        if (!QuotationStatuses.Options.Contains(remarks))
+            throw new BusinessRuleException("Select a quotation status: Awaiting feedback, Approved, or For revision.");
+        return store.SaveQuotationRemarksAsync(quotationId, expectedRemarks, remarks);
+    }
     public IReadOnlyList<MaterialRequirement> MaterialRequirements(decimal height, decimal width) =>
         calculator.MaterialRequirements(height, width);
     public Estimate PreviewEstimateDraft(EstimateInput input, IReadOnlyList<Material> catalog) =>

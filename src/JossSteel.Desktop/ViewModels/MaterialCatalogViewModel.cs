@@ -7,6 +7,8 @@ namespace JossSteel.Desktop.ViewModels;
 
 public partial class MaterialCatalogViewModel(MainViewModel workspace) : ObservableObject
 {
+    public MainViewModel Workspace => workspace;
+    public event EventHandler? MaterialSaved;
     private const string AllCategories = "All categories";
     private List<Material> codeCatalog = [];
     internal IReadOnlyList<Material> AllMaterials => codeCatalog;
@@ -98,6 +100,7 @@ public partial class MaterialCatalogViewModel(MainViewModel workspace) : Observa
         await ReloadAsync(materialId: id);
         MaterialCode = SelectedMaterial?.Value.CategoryCode ?? MaterialCode;
         workspace.Status = "Material added.";
+        MaterialSaved?.Invoke(this, EventArgs.Empty);
     });
 
     internal async Task ReloadAsync(int? materialId = null)

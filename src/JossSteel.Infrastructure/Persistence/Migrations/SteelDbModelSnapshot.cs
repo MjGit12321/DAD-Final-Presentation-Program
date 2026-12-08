@@ -59,6 +59,9 @@ namespace JossSteel.Core.Persistence.Migrations
                     b.Property<string>("DraftJson")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("IsDraftHistory")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("IsDraft")
                         .HasColumnType("INTEGER");
 
@@ -301,6 +304,10 @@ namespace JossSteel.Core.Persistence.Migrations
 
                     b.Property<int>("RecordNumber")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("Remarks")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 

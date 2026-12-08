@@ -9,7 +9,11 @@ using Microsoft.EntityFrameworkCore;
 namespace JossSteel.Desktop.ViewModels;
 
 public sealed record DatabaseLocation(string Path, bool IsSample);
-public sealed record DashboardQuotation(string Number, string Customer, string Project, string Date, string Status);
+public sealed record DashboardQuotation(int ProjectId, int QuotationId, string Number, string Customer, string Project, string Date, string Status, string Remarks)
+{
+    public string RemarksLabel => QuotationStatuses.Options.Contains(Remarks) ? Remarks : QuotationStatuses.AwaitingFeedback;
+    public IReadOnlyList<string> StatusOptions => QuotationStatuses.Options;
+}
 
 public sealed record Choice<T>(T Value, string Caption)
 {
@@ -31,6 +35,7 @@ public partial class MainViewModel : ObservableObject
         Catalog = new MaterialCatalogViewModel(this);
         Estimates = new EstimatesViewModel(this);
         Quotations = new QuotationsViewModel(this);
+        Quotations.AttachProjectPicker();
     }
 
     internal SteelService Service { get; }
@@ -46,9 +51,9 @@ public partial class MainViewModel : ObservableObject
     public string DatabaseStatus => Busy ? "Working…" : Ready ? "Ready" : "Unavailable";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(DatabaseStatus))] private bool ready;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(DatabaseStatus))] private bool busy;
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowOperationFeedback))] private string status = "Opening database…";
+    [ObservableProperty] private string status = "Opening database…";
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsDashboard), nameof(IsNewQuotation), nameof(IsProjects), nameof(IsQuotations), nameof(IsMaterials), nameof(IsSettings), nameof(ShowProjectContext), nameof(SelectedNavigation), nameof(ShowOperationFeedback))]
+    [NotifyPropertyChangedFor(nameof(IsDashboard), nameof(IsNewQuotation), nameof(IsProjects), nameof(IsQuotations), nameof(IsMaterials), nameof(IsSettings), nameof(ShowProjectContext), nameof(SelectedNavigation))]
     private int activeTab;
     public int SelectedNavigation
     {
@@ -66,8 +71,6 @@ public partial class MainViewModel : ObservableObject
     public bool IsMaterials => ActiveTab == 4;
     public bool IsSettings => ActiveTab == 5;
     public bool ShowProjectContext => IsNewQuotation || IsQuotations;
-    public bool ShowOperationFeedback => !IsSettings &&
-        Status is not ("Opening database…" or "Database ready." or "Sample workspace ready.");
     [ObservableProperty] private int totalProjects;
     [ObservableProperty] private int totalQuotations;
     [ObservableProperty] private int pendingEstimates;
@@ -81,6 +84,37 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void OpenSettings() => ActiveTab = 5;
 
+    internal async Task<bool> SaveDashboardRemarksAsync(DashboardQuotation record, string status)
+    {
+        var saved = false;
+        await RunAsync(async () =>
+        {
+            await Service.SaveQuotationRemarksAsync(record.QuotationId, record.Remarks, status);
+            Status = $"Remarks saved for {record.Number}.";
+            saved = true;
+        });
+        return saved;
+    }
+
+    [RelayCommand]
+    private Task OpenDashboardQuotationAsync(DashboardQuotation? record) => RunAsync(async () =>
+    {
+        if (record is null)
+            return;
+        var project = Projects.AllProjectChoices.FirstOrDefault(p => p.Value.Id == record.ProjectId)
+            ?? throw new BusinessRuleException("This project is unavailable. Reload the database and try again.");
+        Projects.QuotationSelectedProject = project;
+        Quotations.RecordSearch = "";
+        Quotations.SelectedRecordType = "All records";
+        await LoadProjectRecordsAsync(quotationId: record.QuotationId);
+        if (Projects.SelectedProject?.Value.Id != record.ProjectId)
+            return;
+        if (Quotations.SelectedRecord?.Snapshot?.Id != record.QuotationId)
+            throw new BusinessRuleException("This quotation is unavailable. Refresh the project records.");
+        ActiveTab = 3;
+        Status = $"Opened {record.Number}.";
+    });
+
     internal async Task RefreshDashboardAsync()
     {
         var projects = await Service.ProjectsAsync();
@@ -93,11 +127,12 @@ public partial class MainViewModel : ObservableObject
             var quotedEstimates = quotes.Select(q => q.EstimateId).ToHashSet();
             var superseded = quotes.SelectMany(q => q.Revisions).Where(r => r.PreviousEstimateId.HasValue)
                 .Select(r => r.PreviousEstimateId!.Value).ToHashSet();
-            pending += estimates.Count(e => e.IsDraft || (!quotedEstimates.Contains(e.Id) && !superseded.Contains(e.Id)));
+            pending += estimates.Count(e => !e.IsDraftHistory &&
+                (e.IsDraft || (!quotedEstimates.Contains(e.Id) && !superseded.Contains(e.Id))));
             rows.AddRange(quotes.Select(q => (q.CreatedUtc, q.Id, new DashboardQuotation(
-                $"Q-{q.CreatedUtc:yyyy}-{q.Id:D3}", project.Customer.Name, project.Name,
+                project.Id, q.Id, $"Q-{q.CreatedUtc:yyyy}-{q.Id:D3}", project.Customer.Name, project.Name,
                 DateTime.SpecifyKind(q.CreatedUtc, DateTimeKind.Utc).ToLocalTime().ToString("MMM dd, yyyy"),
-                q.RevisionNumber > 0 ? "Revised" : "Saved"))));
+                q.RevisionNumber > 0 ? "Revised" : "Saved", q.Remarks))));
         }
         TotalProjects = projects.Count;
         TotalQuotations = rows.Count;

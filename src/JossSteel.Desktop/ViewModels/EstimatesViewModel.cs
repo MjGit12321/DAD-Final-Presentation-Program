@@ -10,6 +10,7 @@ public sealed record CostRow(string Material, string Quantity, string UnitPrice,
 
 public partial class EstimatesViewModel(MainViewModel workspace) : ObservableObject
 {
+    public event EventHandler? ExtraAdded;
     private MainViewModel Workspace => workspace;
     public MaterialCatalogViewModel Catalog => workspace.Catalog;
     public ProjectsViewModel Projects => workspace.Projects;
@@ -250,6 +251,7 @@ public partial class EstimatesViewModel(MainViewModel workspace) : ObservableObj
         ExtraDescriptions.Add($"{extraItems.Count}. {material.Name} — {quantity:0.###} {material.Unit}");
         RebuildTakeoff();
         workspace.Status = "Extra material added to the draft.";
+        ExtraAdded?.Invoke(this, EventArgs.Empty);
         return Task.CompletedTask;
     });
 
@@ -324,7 +326,7 @@ public partial class EstimatesViewModel(MainViewModel workspace) : ObservableObj
     {
         estimateId ??= SelectedEstimate?.Value.Id;
         Estimates = records.Select(e => new Choice<Estimate>(e,
-            e.IsDraft ? $"{e.RecordName} • {DateTime.SpecifyKind(e.CreatedUtc, DateTimeKind.Utc).ToLocalTime():MMM d, yyyy HH:mm}"
+            e.IsDraft ? $"{e.RecordName} - V{e.Version}{(e.IsDraftHistory ? " (previous)" : "")} • {DateTime.SpecifyKind(e.CreatedUtc, DateTimeKind.Utc).ToLocalTime():MMM d, yyyy HH:mm}"
                 : $"{(string.IsNullOrWhiteSpace(e.RecordName) ? $"Estimate #{e.Id}" : e.RecordName)} • {Money.Format(e.TotalCents)}")).ToArray();
         SelectedEstimate = Estimates.FirstOrDefault(e => e.Value.Id == estimateId) ?? Estimates.FirstOrDefault();
     }

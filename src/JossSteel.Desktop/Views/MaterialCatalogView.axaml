@@ -1,10 +1,64 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:validation="using:JossSteel.Desktop.Validation"
              xmlns:views="using:JossSteel.Desktop.Views"
              x:Class="JossSteel.Desktop.Views.MaterialCatalogView"
              x:CompileBindings="False">
   <UserControl.Resources>
     <views:MaterialPriceConverter x:Key="MaterialPrice" />
+<DataTemplate x:Key="AddMaterialForm"><StackPanel Spacing="16">
+            <StackPanel Spacing="5">
+              <TextBlock Text="Category code *" Classes="formLabel" />
+              <Grid ColumnDefinitions="*,Auto">
+                <AutoCompleteBox x:Name="CategoryCodeInput" ItemsSource="{Binding CategoryCodes}"
+                                 Text="{Binding MaterialCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 MinimumPrefixLength="0" FilterMode="ContainsOrdinal" IsTextCompletionEnabled="False"
+                                 PlaceholderText="Select or type a code" AutomationProperties.Name="Material category code"
+                                 MinHeight="36" FontSize="13" />
+                <Button Grid.Column="1" Content="⌄" Click="OpenCategoryCodes" AutomationProperties.Name="Show category codes" Padding="10,6" Margin="4,0,0,0" />
+              </Grid>
+              <TextBlock Text="{Binding CategoryStatus}" Classes="formHint" FontSize="11" />
+            </StackPanel>
+            <Border Background="{DynamicResource InsetBrush}" CornerRadius="4" Padding="12">
+              <StackPanel Spacing="5">
+                <TextBlock Text="Next material code" Classes="formHint" />
+                <TextBlock Text="{Binding GeneratedMaterialCode}" FontSize="14" FontWeight="SemiBold" />
+              </StackPanel>
+            </Border>
+            <StackPanel Spacing="5">
+              <TextBlock Text="Name *" Classes="formLabel" />
+              <StackPanel  Spacing="4">
+              <Border BorderThickness="2" CornerRadius="5" BorderBrush="{Binding Tag.ErrorBorder, ElementName=ValidatedField13}">
+                <TextBox x:Name="ValidatedField13" validation:InputValidation.Rule="Text100" AutomationProperties.Name="Material name" Text="{Binding MaterialName}" PlaceholderText="Enter material name" />
+              </Border>
+              <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField13}"
+                         IsVisible="{Binding Tag.HasError, ElementName=ValidatedField13}"
+                         Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+            </StackPanel>
+            </StackPanel>
+            <StackPanel Spacing="5">
+              <TextBlock Text="Unit *" Classes="formLabel" />
+              <StackPanel  Spacing="4">
+              <Border BorderThickness="2" CornerRadius="5" BorderBrush="{Binding Tag.ErrorBorder, ElementName=ValidatedField14}">
+                <TextBox x:Name="ValidatedField14" validation:InputValidation.Rule="Text20" AutomationProperties.Name="Material unit" Text="{Binding MaterialUnit}" PlaceholderText="e.g. m, pc, set" />
+              </Border>
+              <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField14}"
+                         IsVisible="{Binding Tag.HasError, ElementName=ValidatedField14}"
+                         Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+            </StackPanel>
+            </StackPanel>
+            <StackPanel Spacing="5">
+              <TextBlock Text="Unit Price (PHP) *" Classes="formLabel" />
+              <StackPanel  Spacing="4">
+              <Border BorderThickness="2" CornerRadius="5" BorderBrush="{Binding Tag.ErrorBorder, ElementName=ValidatedField15}">
+                <TextBox x:Name="ValidatedField15" validation:InputValidation.Rule="Money" AutomationProperties.Name="New material price" Text="{Binding NewMaterialPrice}" PlaceholderText="Enter unit price" />
+              </Border>
+              <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField15}"
+                         IsVisible="{Binding Tag.HasError, ElementName=ValidatedField15}"
+                         Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+            </StackPanel>
+            </StackPanel>
+</StackPanel></DataTemplate>
   </UserControl.Resources>
   <UserControl.Styles>
     <Style Selector="Border.materialPanel">
@@ -47,9 +101,16 @@
           </StackPanel>
           <StackPanel Grid.Column="1" Spacing="5" Margin="0,0,16,0">
             <TextBlock Text="Unit price (PHP)" Classes="formLabel" />
-            <TextBox Text="{Binding UnitPrice}" PlaceholderText="Enter price" IsEnabled="{Binding HasSelectedMaterial}" AutomationProperties.Name="Unit price" />
+            <StackPanel  Spacing="4">
+              <Border BorderThickness="2" CornerRadius="5" BorderBrush="{Binding Tag.ErrorBorder, ElementName=ValidatedField16}">
+                <TextBox x:Name="ValidatedField16" validation:InputValidation.Rule="Money" Text="{Binding UnitPrice}" PlaceholderText="Enter price" IsEnabled="{Binding HasSelectedMaterial}" AutomationProperties.Name="Unit price" />
+              </Border>
+              <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField16}"
+                         IsVisible="{Binding Tag.HasError, ElementName=ValidatedField16}"
+                         Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+            </StackPanel>
           </StackPanel>
-          <Button Grid.Column="2" Command="{Binding SavePriceCommand}" Classes="materialPrimary" IsEnabled="{Binding HasSelectedMaterial}" VerticalAlignment="Bottom" AutomationProperties.Name="Save Price">
+          <Button validation:InputValidation.ValidateOnClick="True" Grid.Column="2" Command="{Binding SavePriceCommand}" Classes="materialPrimary" IsEnabled="{Binding HasSelectedMaterial}" VerticalAlignment="Bottom" AutomationProperties.Name="Save Price">
             <StackPanel Orientation="Horizontal" Spacing="7">
               <Path Width="13" Height="13" Stretch="Uniform" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" Data="M 1,1 L 12,1 L 15,4 L 15,15 L 1,15 Z M 4,1 L 4,6 L 11,6 L 11,1 M 4,15 L 4,10 L 12,10 L 12,15" VerticalAlignment="Center" />
               <TextBlock Text="Save" VerticalAlignment="Center" />
@@ -66,12 +127,14 @@
     </Border>
     <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
       <StackPanel Spacing="18" Margin="0,0,0,16">
+        <Grid ColumnDefinitions="*,Auto">
         <StackPanel Orientation="Horizontal" Spacing="9">
           <Path Width="17" Height="17" Stretch="Uniform" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.5" Data="M 1,4 L 8,1 L 15,4 L 15,12 L 8,15 L 1,12 Z M 1,4 L 8,8 L 15,4 M 8,8 L 8,15" VerticalAlignment="Center" />
           <TextBlock Text="Materials" FontSize="26" FontWeight="SemiBold" />
         </StackPanel>
-        <Grid ColumnDefinitions="*,290">
-          <StackPanel Margin="0,0,18,0">
+          <Button Grid.Column="1" Content="+ Add material" Click="OpenMaterialDialog" Classes="materialPrimary" IsEnabled="{Binding !Workspace.Busy}" />
+        </Grid>
+
 <Border Classes="materialPanel">
             <StackPanel Spacing="16">
               <Grid ColumnDefinitions="*,Auto">
@@ -120,47 +183,7 @@
               </StackPanel>
             </StackPanel>
           </Border>
-          </StackPanel>
-<Border Grid.Column="1" Classes="materialPanel" VerticalAlignment="Top">
-          <StackPanel Spacing="16">
-            <StackPanel Orientation="Horizontal" Spacing="9" ><Path Width="17" Height="17" Stretch="Uniform" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.5" Data="M 1,4 L 8,1 L 15,4 L 15,12 L 8,15 L 1,12 Z M 1,4 L 8,8 L 15,4 M 8,8 L 8,15" VerticalAlignment="Center" /><TextBlock Text="New material" Classes="panelTitle" /></StackPanel>
 
-            <StackPanel Spacing="5">
-              <TextBlock Text="Category code *" Classes="formLabel" />
-              <Grid ColumnDefinitions="*,Auto">
-                <AutoCompleteBox x:Name="CategoryCodeInput" ItemsSource="{Binding CategoryCodes}"
-                                 Text="{Binding MaterialCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                 MinimumPrefixLength="0" FilterMode="ContainsOrdinal" IsTextCompletionEnabled="False"
-                                 PlaceholderText="Select or type a code" AutomationProperties.Name="Material category code"
-                                 MinHeight="36" FontSize="13" />
-                <Button Grid.Column="1" Content="⌄" Click="OpenCategoryCodes" AutomationProperties.Name="Show category codes" Padding="10,6" Margin="4,0,0,0" />
-              </Grid>
-              <TextBlock Text="{Binding CategoryStatus}" Classes="formHint" FontSize="11" />
-            </StackPanel>
-            <Border Background="{DynamicResource InsetBrush}" CornerRadius="4" Padding="12">
-              <StackPanel Spacing="5">
-                <TextBlock Text="Next material code" Classes="formHint" />
-                <TextBlock Text="{Binding GeneratedMaterialCode}" FontSize="14" FontWeight="SemiBold" />
-              </StackPanel>
-            </Border>
-            <StackPanel Spacing="5">
-              <TextBlock Text="Name *" Classes="formLabel" />
-              <TextBox AutomationProperties.Name="Material name" Text="{Binding MaterialName}" PlaceholderText="Enter material name" />
-            </StackPanel>
-            <StackPanel Spacing="5">
-              <TextBlock Text="Unit *" Classes="formLabel" />
-              <TextBox AutomationProperties.Name="Material unit" Text="{Binding MaterialUnit}" PlaceholderText="e.g. m, pc, set" />
-            </StackPanel>
-            <StackPanel Spacing="5">
-              <TextBlock Text="Unit Price (PHP) *" Classes="formLabel" />
-              <TextBox AutomationProperties.Name="New material price" Text="{Binding NewMaterialPrice}" PlaceholderText="Enter unit price" />
-            </StackPanel>
-            <Button Command="{Binding AddMaterialCommand}" Classes="materialOutline" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,4,0,0" IsEnabled="{Binding HasValidCategory}" AutomationProperties.Name="+  Add Material">
-          <StackPanel Orientation="Horizontal" Spacing="7"><Path Width="13" Height="13" Stretch="Uniform" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" Data="M 8,1 L 8,15 M 1,8 L 15,8" VerticalAlignment="Center" /><TextBlock Text="Add material" VerticalAlignment="Center" /></StackPanel>
-        </Button>
-          </StackPanel>
-        </Border>
-        </Grid>
       </StackPanel>
     </ScrollViewer>
   </Grid>

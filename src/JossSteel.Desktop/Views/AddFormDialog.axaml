@@ -1,0 +1,30 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:validation="using:JossSteel.Desktop.Validation"
+        x:Class="JossSteel.Desktop.Views.AddFormDialog" x:CompileBindings="False"
+        Width="520" Height="610" MinWidth="440" MinHeight="350"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource CanvasBrush}" Foreground="{DynamicResource TextBrush}">
+  <Window.Styles>
+    <Style Selector="TextBlock.formLabel"><Setter Property="FontSize" Value="12" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" /></Style>
+    <Style Selector="TextBlock.formHint"><Setter Property="FontSize" Value="12" /><Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" /></Style>
+    <Style Selector="TextBox"><Setter Property="MinHeight" Value="36" /><Setter Property="FontSize" Value="13" /></Style>
+    <Style Selector="ComboBox"><Setter Property="MinHeight" Value="36" /><Setter Property="FontSize" Value="13" /></Style>
+    <Style Selector="Button.modalPrimary"><Setter Property="Background" Value="{DynamicResource PrimaryBrush}" /><Setter Property="Foreground" Value="White" /><Setter Property="BorderThickness" Value="0" /></Style>
+    <Style Selector="Button.modalPrimary:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource PrimaryHoverBrush}" /><Setter Property="Foreground" Value="White" /></Style>
+    <Style Selector="Button.modalPrimary:pressed /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource PrimaryPressedBrush}" /><Setter Property="Foreground" Value="White" /></Style>
+  </Window.Styles>
+  <Grid RowDefinitions="Auto,*,Auto" Margin="24">
+    <TextBlock x:Name="DialogHeading" FontSize="23" FontWeight="SemiBold" Margin="0,0,0,20" />
+    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+      <StackPanel Spacing="16">
+        <ContentControl x:Name="FormHost" IsEnabled="{Binding !Busy}" HorizontalContentAlignment="Stretch" />
+        <TextBlock x:Name="FormStatus" Text="{Binding Status}" IsVisible="False" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" AutomationProperties.Name="Form status" />
+      </StackPanel>
+    </ScrollViewer>
+    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,20,0,0" IsEnabled="{Binding !Busy}">
+      <Button Content="Cancel" Click="Cancel" IsCancel="True" />
+      <Button validation:InputValidation.ValidateOnClick="True" x:Name="SaveButton" Content="Save" Click="Save" IsDefault="True" Classes="modalPrimary" />
+    </StackPanel>
+  </Grid>
+</Window>

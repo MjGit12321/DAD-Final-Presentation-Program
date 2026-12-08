@@ -28,6 +28,10 @@ public partial class EstimatesViewModel
     partial void OnDraftDiscountChanged(string value) => RefreshDraftPreview();
     partial void OnChangeReasonChanged(string value) => RefreshDraftPreview();
 
+    internal long? ValidationTotalCents => reviewedEstimate?.TotalCents;
+    internal bool RequiresChangeReason => editingQuotationId.HasValue ||
+        (decimal.TryParse(DraftDiscount, NumberStyles.AllowDecimalPoint, CultureInfo.CurrentCulture, out var discount) && discount > 0);
+
     private bool TryDiscount(out long cents)
     {
         cents = 0;
@@ -40,6 +44,7 @@ public partial class EstimatesViewModel
 
     private void ClearWorkflow()
     {
+        IsCostsStep = false;
         workingDraftId = null;
         workingDraftVersion = 0;
         editingQuotationId = null;
@@ -148,7 +153,7 @@ public partial class EstimatesViewModel
             ResetDraft();
     }
 
-    internal void OpenForEditing(Estimate estimate, Quotation? quote)
+    internal void OpenForEditing(Estimate estimate, Quotation? quote, bool asNew = false)
     {
         if (estimate.ProjectId != Workspace.ProjectId())
             throw new BusinessRuleException("Select the quotation's project before editing.");
@@ -165,12 +170,15 @@ public partial class EstimatesViewModel
         if (!estimate.IsDraft && quote is not null)
             data = data with { QuotationId = quote.Id, QuotationVersion = quote.RevisionNumber,
                 Discount = ((estimate.TotalCents - quote.CurrentCents) / 100m).ToString("0.00"), ChangeReason = "" };
-        RestoreDraft(data, estimate);
+        asNew = asNew || estimate.IsDraftHistory || (!estimate.IsDraft && quote is null);
+        if (asNew)
+            data = data with { QuotationId = null, QuotationVersion = null, ChangeReason = "" };
+        RestoreDraft(data, estimate, asNew);
         Workspace.ActiveTab = 1;
         Workspace.Status = "Opened for editing. Review uses current catalog prices before saving.";
     }
 
-    private void RestoreDraft(EstimateDraftData data, Estimate source)
+    private void RestoreDraft(EstimateDraftData data, Estimate source, bool asNew)
     {
         ResetDraft();
         resettingDraft = true;
@@ -199,11 +207,11 @@ public partial class EstimatesViewModel
                 restored.Add(new TakeoffRow(this, row.Code, material, row.Quantity));
         }
         TakeoffRows = restored;
-        workingDraftId = source.IsDraft ? source.Id : null;
-        workingDraftVersion = source.IsDraft ? source.Version : 0;
+        workingDraftId = source.IsDraft && !asNew ? source.Id : null;
+        workingDraftVersion = source.IsDraft && !asNew ? source.Version : 0;
         editingQuotationId = data.QuotationId;
         editingQuotationVersion = data.QuotationVersion ?? 0;
-        WorkflowStatus = source.IsDraft ? $"Editing draft #{source.Id}" : editingQuotationId.HasValue
+        WorkflowStatus = asNew ? $"New copy of {source.RecordName}" : source.IsDraft ? $"Editing {source.RecordName}" : editingQuotationId.HasValue
             ? $"Editing quotation #{editingQuotationId}" : $"Editing estimate #{source.Id}";
         resettingDraft = false;
         OnPropertyChanged(nameof(HasRemovedMaterials));

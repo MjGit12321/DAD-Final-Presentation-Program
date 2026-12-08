@@ -1,5 +1,6 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:validation="using:JossSteel.Desktop.Validation"
              x:Class="JossSteel.Desktop.Views.EstimatesView"
              x:CompileBindings="False">
   <UserControl.Styles>
@@ -69,6 +70,11 @@
       <Setter Property="Background" Value="{DynamicResource TableHeaderBrush}" />
       <Setter Property="Padding" Value="12,10" />
     </Style>
+    <Style Selector="Button.currentStep">
+      <Setter Property="Background" Value="{DynamicResource SelectedBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
   </UserControl.Styles>
   <UserControl.Resources>
     <DataTemplate x:Key="CostRowTemplate">
@@ -86,8 +92,15 @@
         <StackPanel Spacing="12">
           <Grid ColumnDefinitions="*,105,65,115,120,40">
             <TextBlock Text="{Binding Name}" TextWrapping="Wrap" Margin="0,0,16,0" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
-            <TextBox Grid.Column="1" Text="{Binding Quantity, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                     AutomationProperties.Name="Material quantity" PlaceholderText="Qty" IsReadOnly="{Binding IsQuantityReadOnly}" TextAlignment="Right" Margin="0,0,10,0" />
+            <StackPanel Grid.Column="1" Margin="0,0,10,0" Spacing="4">
+              <Border BorderThickness="2" CornerRadius="5" BorderBrush="{Binding Tag.ErrorBorder, ElementName=ValidatedField4}">
+                <TextBox x:Name="ValidatedField4" validation:InputValidation.Rule="Takeoff" Text="{Binding Quantity, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                     AutomationProperties.Name="Material quantity" PlaceholderText="Qty" IsReadOnly="{Binding IsQuantityReadOnly}" TextAlignment="Right" />
+              </Border>
+              <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField4}"
+                         IsVisible="{Binding Tag.HasError, ElementName=ValidatedField4}"
+                         Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+            </StackPanel>
             <TextBlock Grid.Column="2" Text="{Binding Unit}" FontSize="12" VerticalAlignment="Center" />
             <TextBlock Grid.Column="3" Text="{Binding UnitPrice}" TextAlignment="Right" FontSize="12" VerticalAlignment="Center" />
             <TextBlock Grid.Column="4" Text="{Binding Amount}" TextAlignment="Right" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -98,8 +111,23 @@
         </StackPanel>
       </Border>
     </DataTemplate>
+    <DataTemplate x:Key="AddExtraForm">
+      <StackPanel Spacing="16">
+        <TextBlock Text="Material" Classes="formLabel" />
+        <ComboBox ItemsSource="{Binding Catalog.Materials}" SelectedItem="{Binding ExtraMaterial}" PlaceholderText="Select material" HorizontalAlignment="Stretch" AutomationProperties.Name="Extra material" />
+        <TextBlock Text="Quantity" Classes="formLabel" />
+        <StackPanel  Spacing="4">
+              <Border BorderThickness="2" CornerRadius="5" BorderBrush="{Binding Tag.ErrorBorder, ElementName=ValidatedField5}">
+                <TextBox x:Name="ValidatedField5" validation:InputValidation.Rule="Quantity" Text="{Binding Quantity}" AutomationProperties.Name="Extra quantity" />
+              </Border>
+              <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField5}"
+                         IsVisible="{Binding Tag.HasError, ElementName=ValidatedField5}"
+                         Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+            </StackPanel>
+      </StackPanel>
+    </DataTemplate>
   </UserControl.Resources>
-  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+  <ScrollViewer x:Name="QuotationScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
     <StackPanel Margin="0,4,0,16" Spacing="18">
       <Grid ColumnDefinitions="Auto,*,Auto">
         <Button Content="←" Command="{Binding OpenProjectsCommand}" AutomationProperties.Name="Back to projects"
@@ -108,16 +136,27 @@
           <StackPanel Orientation="Horizontal" Spacing="9" ><Path Width="17" Height="17" Stretch="Uniform" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.5" Data="M 3,1 L 10,1 L 14,5 L 14,15 L 3,15 Z M 6,8 L 11,8 M 6,11 L 11,11" VerticalAlignment="Center" /><TextBlock Text="New Quotation" FontSize="26" FontWeight="SemiBold" /></StackPanel>
 
         </StackPanel>
-        <Button Grid.Column="2" Classes="quotationPrimary" Command="{Binding SaveDraftCommand}"
-                IsEnabled="{Binding Projects.HasSelectedProject}" VerticalAlignment="Center" Margin="16,0,0,0" AutomationProperties.Name="Save quotation draft">
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" Margin="16,0,0,0" IsEnabled="{Binding !Projects.Workspace.Busy}">
+          <Button Content="New" Command="{Binding NewDraftCommand}" Classes="quotationOutline" MinWidth="90" MinHeight="38" AutomationProperties.Name="Start a new quotation draft" />
+        <Button Classes="quotationPrimary" Command="{Binding SaveDraftCommand}"
+                IsEnabled="{Binding Projects.HasSelectedProject}" VerticalAlignment="Center" MinWidth="120" MinHeight="38" AutomationProperties.Name="Save quotation draft">
           <StackPanel Orientation="Horizontal" Spacing="7"><Path Width="13" Height="13" Stretch="Uniform" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" Data="M 1,1 L 12,1 L 15,4 L 15,15 L 1,15 Z M 4,1 L 4,6 L 11,6 L 11,1 M 4,15 L 4,10 L 12,10 L 12,15" VerticalAlignment="Center" /><TextBlock Text="Save draft" VerticalAlignment="Center" /></StackPanel>
         </Button>
+        </StackPanel>
       </Grid>
 
-      <Grid ColumnDefinitions="*,Auto">
-        <TextBlock Text="{Binding WorkflowStatus}" Classes="formHint" VerticalAlignment="Center" />
-        <Button Grid.Column="1" Content="New" Command="{Binding NewDraftCommand}" Classes="quotationOutline" AutomationProperties.Name="Start a new quotation draft" />
+      <TextBlock Text="{Binding WorkflowStatus}" Classes="formHint" />
+      <Grid ColumnDefinitions="*,*" IsEnabled="{Binding !Projects.Workspace.Busy}">
+        <Button Content="1 · Details &amp; materials" Command="{Binding BackToDetailsCommand}" Classes="quotationOutline"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,0,6,0"
+                Classes.currentStep="{Binding IsDetailsStep}" />
+        <Button Grid.Column="1" Content="2 · Costs" Command="{Binding GoToCostsCommand}" Classes="quotationOutline"
+                validation:InputValidation.ValidateOnClick="True" IsEnabled="{Binding Projects.HasSelectedProject}"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="6,0,0,0"
+                Classes.currentStep="{Binding IsCostsStep}" />
       </Grid>
+      <StackPanel IsVisible="{Binding IsDetailsStep}" Spacing="18">
+
 
       <Border Classes="quotationPanel">
         <StackPanel Spacing="14">
@@ -147,11 +186,25 @@
           <Grid ColumnDefinitions="*,*">
             <StackPanel Spacing="5" Margin="0,0,10,0">
               <TextBlock Text="Width (m) *" Classes="formLabel" />
-              <TextBox Text="{Binding Width, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Enter width" AutomationProperties.Name="Width" />
+              <StackPanel  Spacing="4">
+              <Border BorderThickness="2" CornerRadius="5" BorderBrush="{Binding Tag.ErrorBorder, ElementName=ValidatedField6}">
+                <TextBox x:Name="ValidatedField6" validation:InputValidation.Rule="Dimension" Text="{Binding Width, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Enter width" AutomationProperties.Name="Width" />
+              </Border>
+              <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField6}"
+                         IsVisible="{Binding Tag.HasError, ElementName=ValidatedField6}"
+                         Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+            </StackPanel>
             </StackPanel>
             <StackPanel Grid.Column="1" Spacing="5" Margin="10,0,0,0">
               <TextBlock Text="Height (m) *" Classes="formLabel" />
-              <TextBox Text="{Binding Height, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Enter height" AutomationProperties.Name="Height" />
+              <StackPanel  Spacing="4">
+              <Border BorderThickness="2" CornerRadius="5" BorderBrush="{Binding Tag.ErrorBorder, ElementName=ValidatedField7}">
+                <TextBox x:Name="ValidatedField7" validation:InputValidation.Rule="Dimension" Text="{Binding Height, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Enter height" AutomationProperties.Name="Height" />
+              </Border>
+              <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField7}"
+                         IsVisible="{Binding Tag.HasError, ElementName=ValidatedField7}"
+                         Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+            </StackPanel>
             </StackPanel>
           </Grid>
           <TextBlock Text="{Binding SlatCountSummary}" Classes="formHint" TextWrapping="Wrap" />
@@ -194,20 +247,7 @@
               </Border>
             </Grid>
           </Border>
-          <Grid ColumnDefinitions="*,100,Auto">
-            <StackPanel Spacing="5" Margin="0,0,12,0">
-              <TextBlock Text="Extra material" Classes="formLabel" />
-              <ComboBox ItemsSource="{Binding Catalog.Materials}" SelectedItem="{Binding ExtraMaterial}"
-                        PlaceholderText="Select material" HorizontalAlignment="Stretch" AutomationProperties.Name="Extra material" />
-            </StackPanel>
-            <StackPanel Grid.Column="1" Spacing="5" Margin="0,0,12,0">
-              <TextBlock Text="Qty" Classes="formLabel" />
-              <TextBox Text="{Binding Quantity}" AutomationProperties.Name="Extra quantity" />
-            </StackPanel>
-            <Button Grid.Column="2" Command="{Binding AddExtraCommand}" Classes="quotationOutline" VerticalAlignment="Bottom"  AutomationProperties.Name="+  Add Material">
-          <StackPanel Orientation="Horizontal" Spacing="7"><Path Width="13" Height="13" Stretch="Uniform" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" Data="M 8,1 L 8,15 M 1,8 L 15,8" VerticalAlignment="Center" /><TextBlock Text="Add material" VerticalAlignment="Center" /></StackPanel>
-        </Button>
-          </Grid>
+          <Button Content="+ Add material" Click="OpenExtraDialog" Classes="quotationOutline" HorizontalAlignment="Right" IsEnabled="{Binding Projects.HasSelectedProject}" />
           <StackPanel Spacing="0">
             <Border Classes="takeoffHeader">
               <Grid ColumnDefinitions="*,105,65,115,120,40">
@@ -246,21 +286,47 @@
         </StackPanel>
       </Border>
 
+      <Button Content="Next: Costs →" Command="{Binding GoToCostsCommand}" Classes="quotationPrimary"
+              validation:InputValidation.ValidateOnClick="True" IsEnabled="{Binding Projects.HasSelectedProject}"
+              HorizontalAlignment="Right" />
+      </StackPanel>
+      <StackPanel IsVisible="{Binding IsCostsStep}" Spacing="18">
       <Border Classes="quotationPanel">
         <StackPanel Spacing="16">
           <StackPanel Orientation="Horizontal" Spacing="9" ><Path Width="17" Height="17" Stretch="Uniform" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.5" Data="M 1,1 L 1,15 L 15,15 M 5,12 L 5,7 M 9,12 L 9,3 M 13,12 L 13,5" VerticalAlignment="Center" /><TextBlock Text="Costs" Classes="panelTitle" /></StackPanel>
           <Grid ColumnDefinitions="*,*,*">
             <StackPanel Spacing="5" Margin="0,0,12,0">
               <TextBlock Text="Labor (PHP)" Classes="formLabel" />
-              <TextBox Text="{Binding Labor, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Labor" />
+              <StackPanel  Spacing="4">
+              <Border BorderThickness="2" CornerRadius="5" BorderBrush="{Binding Tag.ErrorBorder, ElementName=ValidatedField8}">
+                <TextBox x:Name="ValidatedField8" validation:InputValidation.Rule="Money" Text="{Binding Labor, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Labor" />
+              </Border>
+              <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField8}"
+                         IsVisible="{Binding Tag.HasError, ElementName=ValidatedField8}"
+                         Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+            </StackPanel>
             </StackPanel>
             <StackPanel Grid.Column="1" Spacing="5" Margin="0,0,12,0">
               <TextBlock Text="Expenses (PHP)" Classes="formLabel" />
-              <TextBox Text="{Binding Expenses, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Other expenses" />
+              <StackPanel  Spacing="4">
+              <Border BorderThickness="2" CornerRadius="5" BorderBrush="{Binding Tag.ErrorBorder, ElementName=ValidatedField9}">
+                <TextBox x:Name="ValidatedField9" validation:InputValidation.Rule="Money" Text="{Binding Expenses, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Other expenses" />
+              </Border>
+              <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField9}"
+                         IsVisible="{Binding Tag.HasError, ElementName=ValidatedField9}"
+                         Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+            </StackPanel>
             </StackPanel>
             <StackPanel Grid.Column="2" Spacing="5">
               <TextBlock Text="Markup (%)" Classes="formLabel" />
-              <TextBox Text="{Binding Markup, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Markup" />
+              <StackPanel  Spacing="4">
+              <Border BorderThickness="2" CornerRadius="5" BorderBrush="{Binding Tag.ErrorBorder, ElementName=ValidatedField10}">
+                <TextBox x:Name="ValidatedField10" validation:InputValidation.Rule="Percent" Text="{Binding Markup, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Markup" />
+              </Border>
+              <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField10}"
+                         IsVisible="{Binding Tag.HasError, ElementName=ValidatedField10}"
+                         Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+            </StackPanel>
             </StackPanel>
           </Grid>
           <Grid ColumnDefinitions="*,*,*,*,1.25*" Margin="0,4,0,0">
@@ -290,11 +356,21 @@
           <Grid ColumnDefinitions="*,2*">
             <StackPanel Spacing="5" Margin="0,0,12,0">
               <TextBlock Text="Discount (PHP)" Classes="formLabel" />
-              <TextBox Text="{Binding DraftDiscount, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Quotation discount" />
+              <StackPanel  Spacing="4">
+              <Border BorderThickness="2" CornerRadius="5" BorderBrush="{Binding Tag.ErrorBorder, ElementName=ValidatedField11}">
+                <TextBox x:Name="ValidatedField11" validation:InputValidation.Rule="Discount" Text="{Binding DraftDiscount, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Quotation discount" />
+              </Border>
+              <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField11}"
+                         IsVisible="{Binding Tag.HasError, ElementName=ValidatedField11}"
+                         Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+            </StackPanel>
             </StackPanel>
             <StackPanel Grid.Column="1" Spacing="5">
               <TextBlock Text="Change / discount reason" Classes="formLabel" />
-              <TextBox Text="{Binding ChangeReason, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="250" AutomationProperties.Name="Quotation change or discount reason" />
+              <StackPanel Spacing="4">
+                <Border BorderThickness="2" CornerRadius="5" BorderBrush="{Binding Tag.ErrorBorder, ElementName=ChangeReasonInput}"><TextBox x:Name="ChangeReasonInput" validation:InputValidation.Rule="ChangeReason" Text="{Binding ChangeReason, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="250" AutomationProperties.Name="Quotation change or discount reason" /></Border>
+                <TextBlock Text="{Binding Tag.Error, ElementName=ChangeReasonInput}" IsVisible="{Binding Tag.HasError, ElementName=ChangeReasonInput}" Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+              </StackPanel>
             </StackPanel>
           </Grid>
           <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,8,0,0">
@@ -310,14 +386,12 @@
         </StackPanel>
       </Border>
 
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
-        <Button Command="{Binding SaveDraftCommand}" Classes="quotationOutline" IsEnabled="{Binding Projects.HasSelectedProject}" AutomationProperties.Name="Save draft">
-          <TextBlock Text="Save draft" />
-        </Button>
-        <Button Command="{Binding ReviewQuotationCommand}" Classes="quotationPrimary" IsEnabled="{Binding HasPreview}" AutomationProperties.Name="Review quotation before saving">
+      <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding !Projects.Workspace.Busy}">
+        <Button Content="← Details &amp; materials" Command="{Binding BackToDetailsCommand}" Classes="quotationOutline" HorizontalAlignment="Left" />
+        <Button Grid.Column="1" validation:InputValidation.ValidateOnClick="True" Command="{Binding ReviewQuotationCommand}" Classes="quotationPrimary" IsEnabled="{Binding Projects.HasSelectedProject}" AutomationProperties.Name="Review quotation before saving">
           <TextBlock Text="Review / Save" />
         </Button>
-      </StackPanel>
+      </Grid>
 
       <Border Classes="quotationPanel" IsVisible="{Binding IsReviewOpen}">
         <StackPanel Spacing="14">
@@ -332,10 +406,12 @@
           <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Final price" Classes="panelTitle" /><TextBlock Grid.Column="1" Text="{Binding PreviewFinalTotal}" Classes="summaryValue" /></Grid>
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
             <Button Content="Edit" Command="{Binding BackToEditingCommand}" Classes="quotationOutline" />
-            <Button Content="Save quotation" Command="{Binding FinalizeQuotationCommand}" IsEnabled="{Binding CanFinalize}" Classes="quotationPrimary" />
+            <Button validation:InputValidation.ValidateOnClick="True" Content="Save quotation" Command="{Binding FinalizeQuotationCommand}" IsEnabled="{Binding CanFinalize}" Classes="quotationPrimary" />
           </StackPanel>
         </StackPanel>
       </Border>
+
+      </StackPanel>
 
       <Expander Header="Drafts &amp; estimates" IsExpanded="False" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
         <Border Classes="quotationPanel" Margin="0,8,0,0">
