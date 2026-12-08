@@ -28,9 +28,9 @@
             <StackPanel Spacing="5">
               <TextBlock Text="Name *" Classes="formLabel" />
               <StackPanel  Spacing="4">
-              <Border BorderThickness="2" CornerRadius="5" BorderBrush="{Binding Tag.ErrorBorder, ElementName=ValidatedField13}">
+
                 <TextBox x:Name="ValidatedField13" validation:InputValidation.Rule="Text100" AutomationProperties.Name="Material name" Text="{Binding MaterialName}" PlaceholderText="Enter material name" />
-              </Border>
+
               <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField13}"
                          IsVisible="{Binding Tag.HasError, ElementName=ValidatedField13}"
                          Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
@@ -39,9 +39,9 @@
             <StackPanel Spacing="5">
               <TextBlock Text="Unit *" Classes="formLabel" />
               <StackPanel  Spacing="4">
-              <Border BorderThickness="2" CornerRadius="5" BorderBrush="{Binding Tag.ErrorBorder, ElementName=ValidatedField14}">
+
                 <TextBox x:Name="ValidatedField14" validation:InputValidation.Rule="Text20" AutomationProperties.Name="Material unit" Text="{Binding MaterialUnit}" PlaceholderText="e.g. m, pc, set" />
-              </Border>
+
               <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField14}"
                          IsVisible="{Binding Tag.HasError, ElementName=ValidatedField14}"
                          Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
@@ -50,9 +50,9 @@
             <StackPanel Spacing="5">
               <TextBlock Text="Unit Price (PHP) *" Classes="formLabel" />
               <StackPanel  Spacing="4">
-              <Border BorderThickness="2" CornerRadius="5" BorderBrush="{Binding Tag.ErrorBorder, ElementName=ValidatedField15}">
+
                 <TextBox x:Name="ValidatedField15" validation:InputValidation.Rule="Money" AutomationProperties.Name="New material price" Text="{Binding NewMaterialPrice}" PlaceholderText="Enter unit price" />
-              </Border>
+
               <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField15}"
                          IsVisible="{Binding Tag.HasError, ElementName=ValidatedField15}"
                          Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
@@ -102,9 +102,9 @@
           <StackPanel Grid.Column="1" Spacing="5" Margin="0,0,16,0">
             <TextBlock Text="Unit price (PHP)" Classes="formLabel" />
             <StackPanel  Spacing="4">
-              <Border BorderThickness="2" CornerRadius="5" BorderBrush="{Binding Tag.ErrorBorder, ElementName=ValidatedField16}">
+
                 <TextBox x:Name="ValidatedField16" validation:InputValidation.Rule="Money" Text="{Binding UnitPrice}" PlaceholderText="Enter price" IsEnabled="{Binding HasSelectedMaterial}" AutomationProperties.Name="Unit price" />
-              </Border>
+
               <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField16}"
                          IsVisible="{Binding Tag.HasError, ElementName=ValidatedField16}"
                          Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />

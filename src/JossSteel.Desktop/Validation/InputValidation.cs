@@ -3,14 +3,13 @@ using System.Net.Mail;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Media;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.ComponentModel;
 using JossSteel.Desktop.ViewModels;
 
 namespace JossSteel.Desktop.Validation;
 
-// Adds Avalonia's field error indicator without changing draft text or save rules.
+// Shows inline field errors without changing draft text or save rules.
 public sealed class InputValidation : AvaloniaObject
 {
     public static readonly AttachedProperty<string> RuleProperty =
@@ -94,7 +93,6 @@ public sealed class InputValidation : AvaloniaObject
         var text = (input.Text ?? "").Trim();
         var error = rule.Length == 0 || (text.Length == 0 && (!showRequired || rule is "Phone" or "Email"))
             ? null : Check(rule, text, input.DataContext);
-        input.SetValue(DataValidationErrors.ErrorsProperty, error is null ? null : new object[] { error });
         if (input.Tag is not InputValidationState state)
         {
             state = new InputValidationState();
@@ -102,7 +100,6 @@ public sealed class InputValidation : AvaloniaObject
         }
         state.Error = error ?? "";
         state.HasError = error is not null;
-        state.ErrorBorder = error is null ? Brushes.Transparent : Brushes.IndianRed;
     }
 
     private static string? Check(string rule, string text, object? context)
@@ -164,5 +161,4 @@ public partial class InputValidationState : ObservableObject
 {
     [ObservableProperty] private string error = "";
     [ObservableProperty] private bool hasError;
-    [ObservableProperty] private IBrush errorBorder = Brushes.Transparent;
 }

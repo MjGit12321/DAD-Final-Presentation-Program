@@ -93,10 +93,10 @@
           <Grid ColumnDefinitions="*,105,65,115,120,40">
             <TextBlock Text="{Binding Name}" TextWrapping="Wrap" Margin="0,0,16,0" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
             <StackPanel Grid.Column="1" Margin="0,0,10,0" Spacing="4">
-              <Border BorderThickness="2" CornerRadius="5" BorderBrush="{Binding Tag.ErrorBorder, ElementName=ValidatedField4}">
+
                 <TextBox x:Name="ValidatedField4" validation:InputValidation.Rule="Takeoff" Text="{Binding Quantity, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                      AutomationProperties.Name="Material quantity" PlaceholderText="Qty" IsReadOnly="{Binding IsQuantityReadOnly}" TextAlignment="Right" />
-              </Border>
+
               <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField4}"
                          IsVisible="{Binding Tag.HasError, ElementName=ValidatedField4}"
                          Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
@@ -117,9 +117,9 @@
         <ComboBox ItemsSource="{Binding Catalog.Materials}" SelectedItem="{Binding ExtraMaterial}" PlaceholderText="Select material" HorizontalAlignment="Stretch" AutomationProperties.Name="Extra material" />
         <TextBlock Text="Quantity" Classes="formLabel" />
         <StackPanel  Spacing="4">
-              <Border BorderThickness="2" CornerRadius="5" BorderBrush="{Binding Tag.ErrorBorder, ElementName=ValidatedField5}">
+
                 <TextBox x:Name="ValidatedField5" validation:InputValidation.Rule="Quantity" Text="{Binding Quantity}" AutomationProperties.Name="Extra quantity" />
-              </Border>
+
               <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField5}"
                          IsVisible="{Binding Tag.HasError, ElementName=ValidatedField5}"
                          Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
@@ -187,9 +187,9 @@
             <StackPanel Spacing="5" Margin="0,0,10,0">
               <TextBlock Text="Width (m) *" Classes="formLabel" />
               <StackPanel  Spacing="4">
-              <Border BorderThickness="2" CornerRadius="5" BorderBrush="{Binding Tag.ErrorBorder, ElementName=ValidatedField6}">
+
                 <TextBox x:Name="ValidatedField6" validation:InputValidation.Rule="Dimension" Text="{Binding Width, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Enter width" AutomationProperties.Name="Width" />
-              </Border>
+
               <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField6}"
                          IsVisible="{Binding Tag.HasError, ElementName=ValidatedField6}"
                          Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
@@ -198,9 +198,9 @@
             <StackPanel Grid.Column="1" Spacing="5" Margin="10,0,0,0">
               <TextBlock Text="Height (m) *" Classes="formLabel" />
               <StackPanel  Spacing="4">
-              <Border BorderThickness="2" CornerRadius="5" BorderBrush="{Binding Tag.ErrorBorder, ElementName=ValidatedField7}">
+
                 <TextBox x:Name="ValidatedField7" validation:InputValidation.Rule="Dimension" Text="{Binding Height, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Enter height" AutomationProperties.Name="Height" />
-              </Border>
+
               <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField7}"
                          IsVisible="{Binding Tag.HasError, ElementName=ValidatedField7}"
                          Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
@@ -298,9 +298,9 @@
             <StackPanel Spacing="5" Margin="0,0,12,0">
               <TextBlock Text="Labor (PHP)" Classes="formLabel" />
               <StackPanel  Spacing="4">
-              <Border BorderThickness="2" CornerRadius="5" BorderBrush="{Binding Tag.ErrorBorder, ElementName=ValidatedField8}">
+
                 <TextBox x:Name="ValidatedField8" validation:InputValidation.Rule="Money" Text="{Binding Labor, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Labor" />
-              </Border>
+
               <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField8}"
                          IsVisible="{Binding Tag.HasError, ElementName=ValidatedField8}"
                          Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
@@ -309,9 +309,9 @@
             <StackPanel Grid.Column="1" Spacing="5" Margin="0,0,12,0">
               <TextBlock Text="Expenses (PHP)" Classes="formLabel" />
               <StackPanel  Spacing="4">
-              <Border BorderThickness="2" CornerRadius="5" BorderBrush="{Binding Tag.ErrorBorder, ElementName=ValidatedField9}">
+
                 <TextBox x:Name="ValidatedField9" validation:InputValidation.Rule="Money" Text="{Binding Expenses, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Other expenses" />
-              </Border>
+
               <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField9}"
                          IsVisible="{Binding Tag.HasError, ElementName=ValidatedField9}"
                          Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
@@ -320,9 +320,9 @@
             <StackPanel Grid.Column="2" Spacing="5">
               <TextBlock Text="Markup (%)" Classes="formLabel" />
               <StackPanel  Spacing="4">
-              <Border BorderThickness="2" CornerRadius="5" BorderBrush="{Binding Tag.ErrorBorder, ElementName=ValidatedField10}">
+
                 <TextBox x:Name="ValidatedField10" validation:InputValidation.Rule="Percent" Text="{Binding Markup, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Markup" />
-              </Border>
+
               <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField10}"
                          IsVisible="{Binding Tag.HasError, ElementName=ValidatedField10}"
                          Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
@@ -357,9 +357,9 @@
             <StackPanel Spacing="5" Margin="0,0,12,0">
               <TextBlock Text="Discount (PHP)" Classes="formLabel" />
               <StackPanel  Spacing="4">
-              <Border BorderThickness="2" CornerRadius="5" BorderBrush="{Binding Tag.ErrorBorder, ElementName=ValidatedField11}">
+
                 <TextBox x:Name="ValidatedField11" validation:InputValidation.Rule="Discount" Text="{Binding DraftDiscount, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Quotation discount" />
-              </Border>
+
               <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField11}"
                          IsVisible="{Binding Tag.HasError, ElementName=ValidatedField11}"
                          Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
@@ -368,7 +368,7 @@
             <StackPanel Grid.Column="1" Spacing="5">
               <TextBlock Text="Change / discount reason" Classes="formLabel" />
               <StackPanel Spacing="4">
-                <Border BorderThickness="2" CornerRadius="5" BorderBrush="{Binding Tag.ErrorBorder, ElementName=ChangeReasonInput}"><TextBox x:Name="ChangeReasonInput" validation:InputValidation.Rule="ChangeReason" Text="{Binding ChangeReason, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="250" AutomationProperties.Name="Quotation change or discount reason" /></Border>
+                <TextBox x:Name="ChangeReasonInput" validation:InputValidation.Rule="ChangeReason" Text="{Binding ChangeReason, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="250" AutomationProperties.Name="Quotation change or discount reason" />
                 <TextBlock Text="{Binding Tag.Error, ElementName=ChangeReasonInput}" IsVisible="{Binding Tag.HasError, ElementName=ChangeReasonInput}" Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
               </StackPanel>
             </StackPanel>

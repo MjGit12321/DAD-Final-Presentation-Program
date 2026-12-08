@@ -217,9 +217,9 @@
               <StackPanel Spacing="5" Margin="0,0,12,0">
                 <TextBlock Text="Discount (PHP)" Classes="detailLabel" />
                 <StackPanel  Spacing="4">
-              <Border BorderThickness="2" CornerRadius="5" BorderBrush="{Binding Tag.ErrorBorder, ElementName=ValidatedField17}">
+
                 <TextBox x:Name="ValidatedField17" validation:InputValidation.Rule="Discount" Text="{Binding Discount, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Enter discount" AutomationProperties.Name="Quotation discount" />
-              </Border>
+
               <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField17}"
                          IsVisible="{Binding Tag.HasError, ElementName=ValidatedField17}"
                          Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
@@ -228,9 +228,9 @@
               <StackPanel Grid.Column="1" Spacing="5">
                 <TextBlock Text="Reason" Classes="detailLabel" />
                 <StackPanel  Spacing="4">
-              <Border BorderThickness="2" CornerRadius="5" BorderBrush="{Binding Tag.ErrorBorder, ElementName=ValidatedField18}">
+
                 <TextBox x:Name="ValidatedField18" validation:InputValidation.Rule="Text250" Text="{Binding Reason, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Reason for the adjustment" AutomationProperties.Name="Discount reason" />
-              </Border>
+
               <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField18}"
                          IsVisible="{Binding Tag.HasError, ElementName=ValidatedField18}"
                          Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />

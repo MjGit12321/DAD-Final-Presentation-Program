@@ -35,11 +35,11 @@
       <StackPanel Spacing="6">
         <TextBlock Text="Name *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" />
         <StackPanel  Spacing="4">
-              <Border BorderThickness="2" CornerRadius="5" BorderBrush="{Binding Tag.ErrorBorder, ElementName=CustomerNameInput}">
+
                 <TextBox validation:InputValidation.Rule="Text120" x:Name="CustomerNameInput" Text="{Binding CustomerName}" PlaceholderText="Enter customer name"
                  AutomationProperties.Name="New customer name" CornerRadius="4" BorderBrush="{DynamicResource BorderBrush}"
                  FontSize="13" MinHeight="36" IsEnabled="{Binding !Workspace.Busy}" />
-              </Border>
+
               <TextBlock Text="{Binding Tag.Error, ElementName=CustomerNameInput}"
                          IsVisible="{Binding Tag.HasError, ElementName=CustomerNameInput}"
                          Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
@@ -48,11 +48,11 @@
       <StackPanel Spacing="6">
         <TextBlock Text="Phone (optional)" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" />
         <StackPanel  Spacing="4">
-              <Border BorderThickness="2" CornerRadius="5" BorderBrush="{Binding Tag.ErrorBorder, ElementName=ValidatedField2}">
+
                 <TextBox x:Name="ValidatedField2" validation:InputValidation.Rule="Phone" Text="{Binding CustomerPhoneNumber}" PlaceholderText="Enter phone number"
                  AutomationProperties.Name="Customer phone number" CornerRadius="4" BorderBrush="{DynamicResource BorderBrush}"
                  FontSize="13" MinHeight="36" IsEnabled="{Binding !Workspace.Busy}" />
-              </Border>
+
               <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField2}"
                          IsVisible="{Binding Tag.HasError, ElementName=ValidatedField2}"
                          Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
@@ -61,11 +61,11 @@
       <StackPanel Spacing="6">
         <TextBlock Text="Email (optional)" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" />
         <StackPanel  Spacing="4">
-              <Border BorderThickness="2" CornerRadius="5" BorderBrush="{Binding Tag.ErrorBorder, ElementName=ValidatedField3}">
+
                 <TextBox x:Name="ValidatedField3" validation:InputValidation.Rule="Email" Text="{Binding CustomerEmail}" PlaceholderText="Enter email address"
                  AutomationProperties.Name="Customer email" CornerRadius="4" BorderBrush="{DynamicResource BorderBrush}"
                  FontSize="13" MinHeight="36" IsEnabled="{Binding !Workspace.Busy}" />
-              </Border>
+
               <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField3}"
                          IsVisible="{Binding Tag.HasError, ElementName=ValidatedField3}"
                          Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
