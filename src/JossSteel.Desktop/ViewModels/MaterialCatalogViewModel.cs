@@ -7,13 +7,15 @@ namespace JossSteel.Desktop.ViewModels;
 
 public partial class MaterialCatalogViewModel(MainViewModel workspace) : ObservableObject
 {
+    public bool HasMaterials => Materials.Count > 0;
+    public bool HasSelectedMaterial => SelectedMaterial is not null;
     [ObservableProperty] private string unitPrice = "";
     [ObservableProperty] private string materialCode = "";
     [ObservableProperty] private string materialName = "";
     [ObservableProperty] private string materialUnit = "";
     [ObservableProperty] private string newMaterialPrice = "";
-    [ObservableProperty] private IReadOnlyList<Choice<Material>> materials = [];
-    [ObservableProperty] private Choice<Material>? selectedMaterial;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasMaterials))] private IReadOnlyList<Choice<Material>> materials = [];
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasSelectedMaterial))] private Choice<Material>? selectedMaterial;
 
     partial void OnSelectedMaterialChanged(Choice<Material>? value) => UnitPrice =
         value?.Value.UnitPriceCents is long cents ? (cents / 100m).ToString("0.00") : "";
@@ -46,5 +48,6 @@ public partial class MaterialCatalogViewModel(MainViewModel workspace) : Observa
             $"{m.Name} ({m.Unit}) • {(m.UnitPriceCents is long cents ? Money.Format(cents) : "price needed")}")).ToArray();
         SelectedMaterial = Materials.FirstOrDefault(m => m.Value.Id == materialId);
         workspace.Estimates.ExtraMaterial = Materials.FirstOrDefault(m => m.Value.Id == extraId);
+        workspace.Estimates.RefreshSlatRate();
     }
 }

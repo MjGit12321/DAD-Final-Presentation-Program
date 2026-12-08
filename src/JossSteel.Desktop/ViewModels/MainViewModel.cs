@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace JossSteel.Desktop.ViewModels;
 
 public sealed record DatabaseLocation(string Path, bool IsSample);
+public sealed record DashboardQuotation(string Number, string Customer, string Project, string Date, string Status);
 
 public sealed record Choice<T>(T Value, string Caption)
 {
@@ -42,7 +43,56 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool ready;
     [ObservableProperty] private bool busy;
     [ObservableProperty] private string status = "Opening database…";
-    [ObservableProperty] private int activeTab;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsDashboard), nameof(IsNewQuotation), nameof(IsProjects), nameof(IsQuotations), nameof(IsMaterials), nameof(IsSettings), nameof(ShowProjectContext), nameof(SelectedNavigation))]
+    private int activeTab;
+    public int SelectedNavigation
+    {
+        get => ActiveTab < 5 ? ActiveTab : -1;
+        set { if (value >= 0) ActiveTab = value; }
+    }
+    public bool IsDashboard => ActiveTab == 0;
+    public bool IsNewQuotation => ActiveTab == 1;
+    public bool IsProjects => ActiveTab == 2;
+    public bool IsQuotations => ActiveTab == 3;
+    public bool IsMaterials => ActiveTab == 4;
+    public bool IsSettings => ActiveTab == 5;
+    public bool ShowProjectContext => IsNewQuotation || IsQuotations || IsMaterials;
+    [ObservableProperty] private int totalProjects;
+    [ObservableProperty] private int totalQuotations;
+    [ObservableProperty] private int pendingEstimates;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasRecentQuotations))]
+    private IReadOnlyList<DashboardQuotation> recentQuotations = [];
+    public bool HasRecentQuotations => RecentQuotations.Count > 0;
+
+    [RelayCommand]
+    private void NewQuotation() => ActiveTab = Projects.SelectedProject is null ? 2 : 1;
+
+    [RelayCommand]
+    private void OpenSettings() => ActiveTab = 5;
+
+    internal async Task RefreshDashboardAsync()
+    {
+        var projects = await Service.ProjectsAsync();
+        var rows = new List<(DateTime Created, int Id, DashboardQuotation Row)>();
+        var pending = 0;
+        foreach (var project in projects)
+        {
+            var estimates = await Service.EstimatesAsync(project.Id);
+            var quotes = await Service.QuotationsAsync(project.Id);
+            var quotedEstimates = quotes.Select(q => q.EstimateId).ToHashSet();
+            pending += estimates.Count(e => !quotedEstimates.Contains(e.Id));
+            rows.AddRange(quotes.Select(q => (q.CreatedUtc, q.Id, new DashboardQuotation(
+                $"Q-{q.CreatedUtc:yyyy}-{q.Id:D3}", project.Customer.Name, project.Name,
+                DateTime.SpecifyKind(q.CreatedUtc, DateTimeKind.Utc).ToLocalTime().ToString("MMM dd, yyyy"),
+                q.RevisionNumber > 0 ? "Revised" : "Saved"))));
+        }
+        TotalProjects = projects.Count;
+        TotalQuotations = rows.Count;
+        PendingEstimates = pending;
+        RecentQuotations = rows.OrderByDescending(r => r.Created).ThenByDescending(r => r.Id)
+            .Take(6).Select(r => r.Row).ToArray();
+    }
 
     [RelayCommand]
     private Task ReloadAsync() => RunAsync(async () =>
@@ -98,6 +148,8 @@ public partial class MainViewModel : ObservableObject
         try
         {
             await work();
+            if (Ready)
+                await RefreshDashboardAsync();
         }
         catch (BusinessRuleException ex)
         {

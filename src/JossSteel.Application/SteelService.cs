@@ -11,8 +11,22 @@ public sealed class SteelService(ISteelStore store, EstimateCalculator calculato
     public Task<List<Estimate>> EstimatesAsync(int projectId) => store.EstimatesAsync(projectId);
     public Task<List<Quotation>> QuotationsAsync(int projectId) => store.QuotationsAsync(projectId);
 
-    public Task<int> AddCustomerAsync(string name) =>
-        store.AddCustomerAsync(new Customer { Name = Required(name, "Customer name", 120) });
+    public Task<int> AddCustomerAsync(string name, string phoneNumber = "", string email = "")
+    {
+        phoneNumber = phoneNumber.Trim();
+        email = email.Trim();
+        if (phoneNumber.Length > 40 || (phoneNumber.Length > 0 &&
+            (!phoneNumber.Any(char.IsDigit) || phoneNumber.Any(c => !char.IsDigit(c) && c is not ('+' or '-' or ' ' or '(' or ')')))))
+            throw new BusinessRuleException("Enter a valid phone number using digits, spaces, +, -, or parentheses (up to 40 characters).");
+        if (email.Length > 254 || (email.Length > 0 &&
+            (!System.Net.Mail.MailAddress.TryCreate(email, out var address) || address.Address != email ||
+             !string.IsNullOrEmpty(address.DisplayName))))
+            throw new BusinessRuleException("Enter a valid email address (up to 254 characters).");
+        return store.AddCustomerAsync(new Customer
+        {
+            Name = Required(name, "Customer name", 120), PhoneNumber = phoneNumber, Email = email
+        });
+    }
 
     public Task<int> AddProjectAsync(int customerId, string name) =>
         store.AddProjectAsync(new Project { CustomerId = customerId, Name = Required(name, "Project name", 120) });
@@ -40,7 +54,10 @@ public sealed class SteelService(ISteelStore store, EstimateCalculator calculato
             if (reviewed.ProjectId != input.ProjectId || reviewed.HeightMetres != input.Height ||
                 reviewed.WidthMetres != input.Width || reviewed.LaborCents != estimate.LaborCents ||
                 reviewed.ExpensesCents != estimate.ExpensesCents || reviewed.MarkupPercent != input.MarkupPercent ||
-                reviewed.RuleSet != estimate.RuleSet || reviewed.TotalCents != estimate.TotalCents ||
+                reviewed.RuleSet != estimate.RuleSet || reviewed.SlatCount != estimate.SlatCount ||
+                reviewed.SlatThicknessMillimetres != estimate.SlatThicknessMillimetres || reviewed.SlatsColored != estimate.SlatsColored ||
+                reviewed.SlatColor != estimate.SlatColor ||
+                reviewed.TotalCents != estimate.TotalCents ||
                 !reviewed.Lines.Select(LineValues).SequenceEqual(estimate.Lines.Select(LineValues)))
                 throw new BusinessRuleException("The estimate or catalog changed. Preview the current amounts before saving.");
             estimate.CreatedUtc = clock.GetUtcNow().UtcDateTime;

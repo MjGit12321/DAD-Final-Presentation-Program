@@ -1,34 +1,129 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="using:JossSteel.Desktop.Views"
              x:Class="JossSteel.Desktop.Views.MaterialCatalogView"
              x:CompileBindings="False">
-  <ScrollViewer>
-    <Grid ColumnDefinitions="*,*" Margin="2,12,8,12">
-      <Border Classes="card" Margin="0,0,8,0" VerticalAlignment="Top">
-        <StackPanel Spacing="9">
-          <TextBlock Classes="section" Text="Update a unit price" />
-          <TextBlock Classes="caption" Text="Material" />
-          <ComboBox AutomationProperties.Name="Catalog material" ItemsSource="{Binding Materials}" SelectedItem="{Binding SelectedMaterial}" HorizontalAlignment="Stretch" />
-          <TextBlock Classes="caption" Text="Unit price (PHP)" />
-          <TextBox AutomationProperties.Name="Unit price" Text="{Binding UnitPrice}" />
-          <Button Classes="accent" Content="Save price" Command="{Binding SavePriceCommand}" />
-          <TextBlock Classes="caption" Text="Price changes apply to future estimates." />
+  <UserControl.Resources>
+    <views:MaterialPriceConverter x:Key="MaterialPrice" />
+  </UserControl.Resources>
+  <UserControl.Styles>
+    <Style Selector="Border.materialPanel">
+      <Setter Property="Background" Value="White" />
+      <Setter Property="BorderBrush" Value="#E1E6EC" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="20" />
+    </Style>
+    <Style Selector="TextBlock.panelTitle"><Setter Property="FontSize" Value="17" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="#263143" /></Style>
+    <Style Selector="TextBlock.formLabel"><Setter Property="FontSize" Value="12" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="#4C5C70" /></Style>
+    <Style Selector="TextBlock.formHint"><Setter Property="FontSize" Value="12" /><Setter Property="Foreground" Value="#778092" /></Style>
+    <Style Selector="TextBox"><Setter Property="CornerRadius" Value="4" /><Setter Property="BorderBrush" Value="#DCE3EC" /><Setter Property="MinHeight" Value="36" /><Setter Property="FontSize" Value="13" /></Style>
+    <Style Selector="Button"><Setter Property="CornerRadius" Value="4" /><Setter Property="FontSize" Value="12" /><Setter Property="Padding" Value="16,9" /></Style>
+    <Style Selector="Button.materialPrimary"><Setter Property="Background" Value="#DB7D00" /><Setter Property="Foreground" Value="White" /><Setter Property="BorderThickness" Value="0" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
+    <Style Selector="Button.materialPrimary:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="#C67000" /><Setter Property="Foreground" Value="White" /></Style>
+    <Style Selector="Button.materialPrimary:pressed /template/ ContentPresenter"><Setter Property="Background" Value="#AD6100" /><Setter Property="Foreground" Value="White" /></Style>
+    <Style Selector="Button.materialOutline"><Setter Property="Background" Value="White" /><Setter Property="Foreground" Value="#C67000" /><Setter Property="BorderBrush" Value="#EDB569" /><Setter Property="BorderThickness" Value="1" /></Style>
+    <Style Selector="ListBox.materialRecords"><Setter Property="Background" Value="White" /><Setter Property="Padding" Value="0" /></Style>
+    <Style Selector="ListBox.materialRecords ListBoxItem"><Setter Property="Padding" Value="12,14" /><Setter Property="HorizontalContentAlignment" Value="Stretch" /><Setter Property="BorderBrush" Value="#ECF0F4" /><Setter Property="BorderThickness" Value="0,0,0,1" /></Style>
+    <Style Selector="ListBox.materialRecords ListBoxItem:selected /template/ ContentPresenter"><Setter Property="Background" Value="#FFF4E6" /><Setter Property="Foreground" Value="#263143" /></Style>
+    <Style Selector="ListBox.materialRecords ListBoxItem:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="#F5F7FA" /></Style>
+  </UserControl.Styles>
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="0,4,0,16" Spacing="22">
+      <StackPanel Spacing="4">
+        <TextBlock Text="Materials" FontSize="26" FontWeight="SemiBold" />
+        <TextBlock Text="Manage the material catalog and unit prices used for project costing." Classes="formHint" TextWrapping="Wrap" />
+      </StackPanel>
+
+      <Grid ColumnDefinitions="*,290">
+        <StackPanel Spacing="18" Margin="0,0,18,0">
+          <Border Classes="materialPanel">
+            <StackPanel Spacing="16">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Text="Material Catalog" Classes="panelTitle" />
+                <Border Grid.Column="1" Background="#F1F3F6" CornerRadius="12" Padding="10,4" Margin="12,0,0,0">
+                  <TextBlock Text="{Binding Materials.Count, StringFormat='Materials: {0}'}" Classes="formHint" FontSize="11" />
+                </Border>
+              </Grid>
+              <TextBlock Text="Select a material to view and update its unit price." Classes="formHint" TextWrapping="Wrap" />
+              <StackPanel Spacing="0">
+                <Border Background="#F0F4F8" CornerRadius="4" Padding="12,10">
+                  <Grid ColumnDefinitions="*,48,105">
+                    <TextBlock Text="Material / Code" Classes="formLabel" />
+                    <TextBlock Grid.Column="1" Text="Unit" Classes="formLabel" />
+                    <TextBlock Grid.Column="2" Text="Unit Price" Classes="formLabel" TextAlignment="Right" />
+                  </Grid>
+                </Border>
+                <ListBox Classes="materialRecords" AutomationProperties.Name="Catalog material" ItemsSource="{Binding Materials}" SelectedItem="{Binding SelectedMaterial}" MaxHeight="380" IsVisible="{Binding HasMaterials}">
+                  <ListBox.ItemTemplate><DataTemplate>
+                    <Grid ColumnDefinitions="*,48,105">
+                      <StackPanel Spacing="4" Margin="0,0,12,0">
+                        <TextBlock Text="{Binding Value.Name}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Value.Code}" FontSize="11" Foreground="#778092" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="1" Text="{Binding Value.Unit}" FontSize="12" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="2" Text="{Binding Value.UnitPriceCents, Converter={StaticResource MaterialPrice}, Mode=OneWay}" FontSize="12" TextAlignment="Right" VerticalAlignment="Center" />
+                    </Grid>
+                  </DataTemplate></ListBox.ItemTemplate>
+                </ListBox>
+                <StackPanel IsVisible="{Binding !HasMaterials}" Spacing="8" Margin="16,32">
+                  <TextBlock Text="No materials to display" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                  <TextBlock Text="Add a material to include it in the catalog." Classes="formHint" TextWrapping="Wrap" TextAlignment="Center" />
+                </StackPanel>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <Border Classes="materialPanel">
+            <StackPanel Spacing="14">
+              <TextBlock Text="Update Unit Price" Classes="panelTitle" />
+              <TextBlock Text="Select a material from the catalog above." Classes="formHint" IsVisible="{Binding !HasSelectedMaterial}" />
+              <Border Background="#FFF8EF" BorderBrush="#F5E3CB" BorderThickness="1" CornerRadius="5" Padding="14" IsVisible="{Binding HasSelectedMaterial}">
+                <StackPanel Spacing="6">
+                  <TextBlock Text="Selected Material" FontSize="11" Foreground="#BD6B00" />
+                  <TextBlock Text="{Binding SelectedMaterial.Value.Name}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{Binding SelectedMaterial.Value.Code}" Classes="formHint" />
+                    <TextBlock Grid.Column="1" Text="{Binding SelectedMaterial.Value.Unit, StringFormat='Unit: {0}'}" Classes="formHint" />
+                  </Grid>
+                </StackPanel>
+              </Border>
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="5" Margin="0,0,12,0">
+                  <TextBlock Text="Unit Price (PHP) *" Classes="formLabel" />
+                  <TextBox AutomationProperties.Name="Unit price" Text="{Binding UnitPrice}" PlaceholderText="Enter confirmed unit price" IsEnabled="{Binding HasSelectedMaterial}" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="Save Price" Command="{Binding SavePriceCommand}" Classes="materialPrimary" IsEnabled="{Binding HasSelectedMaterial}" VerticalAlignment="Bottom" />
+              </Grid>
+              <TextBlock Text="Price updates apply to future estimates. Previously saved estimates and quotations retain their recorded prices." Classes="formHint" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
         </StackPanel>
-      </Border>
-      <Border Grid.Column="1" Classes="card" Margin="8,0,0,0" VerticalAlignment="Top">
-        <StackPanel Spacing="9">
-          <TextBlock Classes="section" Text="Add a material" />
-          <TextBlock Classes="caption" Text="Code" />
-          <TextBox AutomationProperties.Name="Material code" Text="{Binding MaterialCode}" />
-          <TextBlock Classes="caption" Text="Name" />
-          <TextBox AutomationProperties.Name="Material name" Text="{Binding MaterialName}" />
-          <TextBlock Classes="caption" Text="Unit" />
-          <TextBox AutomationProperties.Name="Material unit" Text="{Binding MaterialUnit}" />
-          <TextBlock Classes="caption" Text="Unit price (PHP)" />
-          <TextBox AutomationProperties.Name="New material price" Text="{Binding NewMaterialPrice}" />
-          <Button Content="Add material" Command="{Binding AddMaterialCommand}" />
-        </StackPanel>
-      </Border>
-    </Grid>
+
+        <Border Grid.Column="1" Classes="materialPanel" VerticalAlignment="Top">
+          <StackPanel Spacing="16">
+            <TextBlock Text="Add a Material" Classes="panelTitle" />
+            <TextBlock Text="Enter the material details and confirmed unit price." Classes="formHint" TextWrapping="Wrap" />
+            <StackPanel Spacing="5">
+              <TextBlock Text="Material Code *" Classes="formLabel" />
+              <TextBox AutomationProperties.Name="Material code" Text="{Binding MaterialCode}" PlaceholderText="Enter a unique code" />
+            </StackPanel>
+            <StackPanel Spacing="5">
+              <TextBlock Text="Material Name *" Classes="formLabel" />
+              <TextBox AutomationProperties.Name="Material name" Text="{Binding MaterialName}" PlaceholderText="Enter material name" />
+            </StackPanel>
+            <StackPanel Spacing="5">
+              <TextBlock Text="Unit *" Classes="formLabel" />
+              <TextBox AutomationProperties.Name="Material unit" Text="{Binding MaterialUnit}" PlaceholderText="e.g. m, pc, set" />
+            </StackPanel>
+            <StackPanel Spacing="5">
+              <TextBlock Text="Unit Price (PHP) *" Classes="formLabel" />
+              <TextBox AutomationProperties.Name="New material price" Text="{Binding NewMaterialPrice}" PlaceholderText="Enter unit price" />
+            </StackPanel>
+            <Button Content="+  Add Material" Command="{Binding AddMaterialCommand}" Classes="materialOutline" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,4,0,0" />
+          </StackPanel>
+        </Border>
+      </Grid>
+    </StackPanel>
   </ScrollViewer>
 </UserControl>

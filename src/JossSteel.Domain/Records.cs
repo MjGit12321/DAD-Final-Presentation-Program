@@ -4,6 +4,8 @@ public sealed class Customer
 {
     public int Id { get; set; }
     public string Name { get; set; } = "";
+    public string PhoneNumber { get; set; } = "";
+    public string Email { get; set; } = "";
 }
 
 public sealed class Project
@@ -29,6 +31,10 @@ public sealed class Estimate
     public int ProjectId { get; set; }
     public decimal HeightMetres { get; set; }
     public decimal WidthMetres { get; set; }
+    public int? SlatCount { get; set; }
+    public decimal? SlatThicknessMillimetres { get; set; }
+    public bool? SlatsColored { get; set; }
+    public string? SlatColor { get; set; }
     public long LaborCents { get; set; }
     public long ExpensesCents { get; set; }
     public decimal MarkupPercent { get; set; }

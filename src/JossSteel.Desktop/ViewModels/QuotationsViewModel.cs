@@ -6,6 +6,9 @@ using JossSteel.Domain;
 namespace JossSteel.Desktop.ViewModels;
 
 public sealed record RevisionRow(string Sequence, string Date, string Before, string After, string Reason);
+public sealed record QuotationDetails(string Number, string Status, string Date, string Project, string Customer,
+    string Dimensions, IReadOnlyList<CostRow> Materials, string Labor, string Expenses, string Markup, bool HasEstimate,
+    string PhoneNumber, string Email, string SlatCount);
 
 public partial class QuotationsViewModel(MainViewModel workspace) : ObservableObject
 {
@@ -15,6 +18,8 @@ public partial class QuotationsViewModel(MainViewModel workspace) : ObservableOb
     public bool HasRevisions => RevisionLines.Count > 0;
     private (int Id, int Version, decimal Discount, string Reason)? reviewedDiscount;
     private bool refreshingChoices;
+
+    [ObservableProperty] private QuotationDetails? details;
 
     [ObservableProperty] private string discount = "";
     [ObservableProperty] private string reason = "";
@@ -45,7 +50,30 @@ public partial class QuotationsViewModel(MainViewModel workspace) : ObservableOb
         RevisionLines = quote?.Revisions.Select(r => new RevisionRow($"#{r.Number}",
             DateTime.SpecifyKind(r.CreatedUtc, DateTimeKind.Utc).ToLocalTime().ToString("MMM d, yyyy"),
             Money.Format(r.PreviousCents), Money.Format(r.NewCents), r.Reason)).ToArray() ?? [];
+        var estimate = Source.Estimates.FirstOrDefault(e => e.Value.Id == quote?.EstimateId)?.Value;
+        var project = workspace.Projects.SelectedProject?.Value;
+        Details = quote is null ? null : new QuotationDetails(
+            $"Quotation #Q-{quote.CreatedUtc:yyyy}-{quote.Id:D3}",
+            quote.RevisionNumber > 0 ? "Revised" : "Saved",
+            DateTime.SpecifyKind(quote.CreatedUtc, DateTimeKind.Utc).ToLocalTime().ToString("MMM dd, yyyy"),
+            project?.Name ?? "", project?.Customer.Name ?? "",
+            estimate is null ? "" : $"{estimate.WidthMetres:0.###} m wide × {estimate.HeightMetres:0.###} m high",
+            estimate?.Lines.Select(l => new CostRow(l.Name + (l.IsExtra ? " (extra)" : ""),
+                $"{l.Quantity:0.###} {l.Unit}", Money.Format(l.UnitPriceCents), Money.Format(l.TotalCents))).ToArray() ?? [],
+            estimate is null ? "" : Money.Format(estimate.LaborCents),
+            estimate is null ? "" : Money.Format(estimate.ExpensesCents),
+            estimate is null ? "" : $"{Money.Format(estimate.MarkupCents)} ({estimate.MarkupPercent:0.##}%)",
+            estimate is not null,
+            string.IsNullOrWhiteSpace(project?.Customer.PhoneNumber) ? "Not provided" : project.Customer.PhoneNumber,
+            string.IsNullOrWhiteSpace(project?.Customer.Email) ? "Not provided" : project.Customer.Email,
+            estimate?.SlatCount is int slats ? $"{slats} slats (62 mm effective width)" : "Not recorded for this estimate");
     }
+
+    [RelayCommand]
+    private void OpenProjects() => workspace.ActiveTab = 2;
+
+    [RelayCommand]
+    private void NewEstimate() => workspace.ActiveTab = 1;
 
     partial void OnDiscountChanged(string value) => InvalidateDiscount();
     partial void OnReasonChanged(string value) => InvalidateDiscount();
