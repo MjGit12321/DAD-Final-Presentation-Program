@@ -25,7 +25,8 @@ public partial class QuotationsViewModel
     [ObservableProperty] private string? selectedRecordType = "All records";
     [ObservableProperty] private IReadOnlyList<SavedQuotationRecord> savedRecords = [];
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CanOpenRecord), nameof(OpenRecordLabel), nameof(HasDraftSelection),
-        nameof(IsPreviousSelection), nameof(CanAdjustDiscount), nameof(HasSelectedReason), nameof(HasDiscountPreview))]
+        nameof(IsPreviousSelection), nameof(CanAdjustDiscount), nameof(HasSelectedReason), nameof(HasDiscountPreview),
+        nameof(SavedRecordMeasurements), nameof(SavedRecordMaterials), nameof(HasSavedRecordMaterials))]
     private SavedQuotationRecord? selectedRecord;
     public bool CanOpenRecord => SelectedRecord?.Estimate is not null;
     public bool HasDraftSelection => SelectedRecord is { Snapshot: null, Estimate: not null };
@@ -123,6 +124,10 @@ public partial class QuotationsViewModel
         SelectedRecord = preferred ?? FilteredRecords.FirstOrDefault();
         refreshingRecordSelection = false;
         ApplyRecordSelection(SelectedRecord, previous?.Snapshot);
+        if (SelectedRecord is null)
+            IsRecordDetailsOpen = false;
+        else if (preferredQuotationId.HasValue)
+            IsRecordDetailsOpen = true;
     }
 
     private void NotifyRecordList()
@@ -147,6 +152,7 @@ public partial class QuotationsViewModel
 
     private void ApplyRecordSelection(SavedQuotationRecord? record, Quotation? previous)
     {
+        if (record is null) IsRecordDetailsOpen = false;
         refreshingRecordSelection = true;
         SelectedQuotation = record?.Snapshot is { } snapshot ? Quotations.FirstOrDefault(q => q.Value.Id == snapshot.Id) : null;
         refreshingRecordSelection = false;

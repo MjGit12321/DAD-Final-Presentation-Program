@@ -1,87 +1,57 @@
-﻿<Window xmlns="https://github.com/avaloniaui"
+<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:validation="using:JossSteel.Desktop.Validation"
-        x:Class="JossSteel.Desktop.Views.CustomerDialog"
-        x:CompileBindings="False" Title="Add Customer | Joss Steel"
-        Width="460" Height="510" CanResize="False" ShowInTaskbar="False"
-        WindowStartupLocation="CenterOwner" Background="{DynamicResource CanvasBrush}" Foreground="{DynamicResource TextBrush}">
-  <Window.Styles>
-    <Style Selector="Button">
-      <Setter Property="FontSize" Value="12" />
-      <Setter Property="CornerRadius" Value="4" />
-      <Setter Property="Padding" Value="16,9" />
-    </Style>
-    <Style Selector="Button.customerPrimary">
-      <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
-      <Setter Property="Foreground" Value="White" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-    </Style>
-    <Style Selector="Button.customerPrimary:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource PrimaryHoverBrush}" />
-      <Setter Property="Foreground" Value="White" />
-    </Style>
-    <Style Selector="Button.customerPrimary:pressed /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource PrimaryPressedBrush}" />
-      <Setter Property="Foreground" Value="White" />
-    </Style>
-  </Window.Styles>
+        xmlns:validation="using:JossSteel.Desktop.Validation"
+        x:Class="JossSteel.Desktop.Views.CustomerDialog" x:CompileBindings="False"
+        Title="Add Customer | Joss Steel" Width="460" SizeToContent="Height" MaxHeight="620"
+        CanResize="False" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource TextBrush}">
   <Grid RowDefinitions="Auto,*,Auto" Margin="24">
-    <StackPanel Spacing="6">
-      <TextBlock Text="Add Customer" FontSize="23" FontWeight="SemiBold" />
-
-    </StackPanel>
-    <ScrollViewer Grid.Row="1" Margin="0,22,0,16" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"><StackPanel Spacing="12">
-      <StackPanel Spacing="6">
-        <TextBlock Text="Name *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" />
-        <StackPanel  Spacing="4">
-
-                <TextBox validation:InputValidation.Rule="Text120" x:Name="CustomerNameInput" Text="{Binding CustomerName}" PlaceholderText="Enter customer name"
-                 AutomationProperties.Name="New customer name" CornerRadius="4" BorderBrush="{DynamicResource BorderBrush}"
-                 FontSize="13" MinHeight="36" IsEnabled="{Binding !Workspace.Busy}" />
-
-              <TextBlock Text="{Binding Tag.Error, ElementName=CustomerNameInput}"
-                         IsVisible="{Binding Tag.HasError, ElementName=CustomerNameInput}"
-                         Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
-            </StackPanel>
+    <Grid ColumnDefinitions="44,12,*" Margin="0,0,0,20">
+      <Border Width="44" Height="44" Background="{DynamicResource InsetBrush}" CornerRadius="22">
+        <Path Width="21" Height="21" Stretch="Uniform" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.5"
+              HorizontalAlignment="Center" VerticalAlignment="Center" Data="M 11,4 A 3,3 0 1 1 5,4 A 3,3 0 1 1 11,4 M 2,15 C 2,8 14,8 14,15" />
+      </Border>
+      <TextBlock x:Name="DialogHeading" Grid.Column="2" Text="Add Customer" FontSize="23" FontWeight="SemiBold" VerticalAlignment="Center" />
+    </Grid>
+    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+      <StackPanel Spacing="16" IsEnabled="{Binding !Workspace.Busy}">
+        <StackPanel Spacing="6">
+          <TextBlock Text="Name *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" />
+          <TextBox x:Name="CustomerNameInput" validation:InputValidation.Rule="Text120"
+                   Text="{Binding CustomerName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Enter customer name"
+                   MaxLength="120" MinHeight="40" FontSize="13" AutomationProperties.Name="New customer name" />
+          <TextBlock Text="{Binding Tag.Error, ElementName=CustomerNameInput}" IsVisible="{Binding Tag.HasError, ElementName=CustomerNameInput}"
+                     Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+        </StackPanel>
+        <StackPanel Spacing="6">
+          <TextBlock Text="Phone (optional)" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" />
+          <TextBox x:Name="CustomerPhoneInput" validation:InputValidation.Rule="Phone"
+                   Text="{Binding CustomerPhoneNumber, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Enter phone number"
+                   MaxLength="40" MinHeight="40" FontSize="13" AutomationProperties.Name="Customer phone number" />
+          <TextBlock Text="{Binding Tag.Error, ElementName=CustomerPhoneInput}" IsVisible="{Binding Tag.HasError, ElementName=CustomerPhoneInput}"
+                     Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+        </StackPanel>
+        <StackPanel Spacing="6">
+          <TextBlock Text="Email (optional)" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" />
+          <TextBox x:Name="CustomerEmailInput" validation:InputValidation.Rule="Email"
+                   Text="{Binding CustomerEmail, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Enter email address"
+                   MaxLength="254" MinHeight="40" FontSize="13" AutomationProperties.Name="Customer email" />
+          <TextBlock Text="{Binding Tag.Error, ElementName=CustomerEmailInput}" IsVisible="{Binding Tag.HasError, ElementName=CustomerEmailInput}"
+                     Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+        </StackPanel>
+        <TextBlock x:Name="CustomerOperationError" Text="{Binding Workspace.Status}" IsVisible="False"
+                   Foreground="{DynamicResource ErrorTextBrush}" FontSize="12" TextWrapping="Wrap" AutomationProperties.Name="Customer save error" />
       </StackPanel>
-      <StackPanel Spacing="6">
-        <TextBlock Text="Phone (optional)" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" />
-        <StackPanel  Spacing="4">
-
-                <TextBox x:Name="ValidatedField2" validation:InputValidation.Rule="Phone" Text="{Binding CustomerPhoneNumber}" PlaceholderText="Enter phone number"
-                 AutomationProperties.Name="Customer phone number" CornerRadius="4" BorderBrush="{DynamicResource BorderBrush}"
-                 FontSize="13" MinHeight="36" IsEnabled="{Binding !Workspace.Busy}" />
-
-              <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField2}"
-                         IsVisible="{Binding Tag.HasError, ElementName=ValidatedField2}"
-                         Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
-            </StackPanel>
-      </StackPanel>
-      <StackPanel Spacing="6">
-        <TextBlock Text="Email (optional)" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" />
-        <StackPanel  Spacing="4">
-
-                <TextBox x:Name="ValidatedField3" validation:InputValidation.Rule="Email" Text="{Binding CustomerEmail}" PlaceholderText="Enter email address"
-                 AutomationProperties.Name="Customer email" CornerRadius="4" BorderBrush="{DynamicResource BorderBrush}"
-                 FontSize="13" MinHeight="36" IsEnabled="{Binding !Workspace.Busy}" />
-
-              <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField3}"
-                         IsVisible="{Binding Tag.HasError, ElementName=ValidatedField3}"
-                         Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
-            </StackPanel>
-      </StackPanel>
-      <TextBlock Text="{Binding Workspace.Status}" AutomationProperties.Name="Customer operation status"
-                 FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" />
-    </StackPanel>
     </ScrollViewer>
-    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" IsEnabled="{Binding !Workspace.Busy}">
-      <Button Click="Cancel" IsCancel="True"  AutomationProperties.Name="Cancel">
-          <StackPanel Orientation="Horizontal" Spacing="7"><Path Width="13" Height="13" Stretch="Uniform" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" Data="M 3,3 L 13,13 M 13,3 L 3,13" VerticalAlignment="Center" /><TextBlock Text="Cancel" VerticalAlignment="Center" /></StackPanel>
-        </Button>
-      <Button validation:InputValidation.ValidateOnClick="True" Classes="customerPrimary" Command="{Binding AddCustomerCommand}" IsDefault="True"  AutomationProperties.Name="Save Customer">
-          <StackPanel Orientation="Horizontal" Spacing="7"><Path Width="13" Height="13" Stretch="Uniform" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" Data="M 1,1 L 12,1 L 15,4 L 15,15 L 1,15 Z M 4,1 L 4,6 L 11,6 L 11,1 M 4,15 L 4,10 L 12,10 L 12,15" VerticalAlignment="Center" /><TextBlock Text="Save" VerticalAlignment="Center" /></StackPanel>
-        </Button>
+    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="12" Margin="0,20,0,0" IsEnabled="{Binding !Workspace.Busy}">
+      <Button Content="Cancel" Click="Cancel" IsCancel="True" />
+      <Button validation:InputValidation.ValidateOnClick="True" Classes="primary" Click="SaveCustomer" IsDefault="True" AutomationProperties.Name="Save Customer">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Path Width="14" Height="14" Stretch="Uniform" Stroke="White" StrokeThickness="1.5" VerticalAlignment="Center"
+                Data="M 1,1 L 12,1 L 15,4 L 15,15 L 1,15 Z M 4,1 L 4,6 L 11,6 L 11,1 M 4,15 L 4,10 L 12,10 L 12,15" />
+          <TextBlock x:Name="SaveLabel" Text="Save customer" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
     </StackPanel>
   </Grid>
 </Window>

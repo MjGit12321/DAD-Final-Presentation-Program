@@ -8,8 +8,10 @@ namespace JossSteel.Desktop.ViewModels;
 
 public sealed record CostRow(string Material, string Quantity, string UnitPrice, string Amount);
 
-public partial class EstimatesViewModel(MainViewModel workspace) : ObservableObject
+public partial class EstimatesViewModel(MainViewModel workspace, bool isPanelChild = false) : ObservableObject
 {
+    internal bool IsPanelChild => isPanelChild;
+    internal Action? PanelPreviewChanged { get; set; }
     public event EventHandler? ExtraAdded;
     private MainViewModel Workspace => workspace;
     public MaterialCatalogViewModel Catalog => workspace.Catalog;
@@ -39,12 +41,13 @@ public partial class EstimatesViewModel(MainViewModel workspace) : ObservableObj
     public IReadOnlyList<TakeoffRow> BarrelRows => TakeoffRows.Where(r => r.IsBarrel).ToArray();
     public IReadOnlyList<TakeoffRow> ExtraRows => TakeoffRows.Where(r => r.IsExtra).ToArray();
     public bool HasExtraRows => TakeoffRows.Any(r => r.IsExtra);
-    public bool HasTemporaryPrices => TakeoffRows.Any(r => r.IsPlaceholderPrice);
+    public bool HasTemporaryPrices => TakeoffRows.Any(r => r.IsPlaceholderPrice) ||
+        (HasMultiplePanels && PanelEditors.Any(p => p.Draft.HasTemporaryPrices));
     private decimal AutomaticGuideLengthFeet
     {
         get
         {
-            try { return SinglePanelParts.GuideLength(MainViewModel.Number(Height, "Height")); }
+            try { return SinglePanelParts.GuideLength(ProjectGuideHeight ?? MainViewModel.Number(Height, "Height")); }
             catch (BusinessRuleException) { return 0; }
         }
     }
@@ -120,12 +123,17 @@ public partial class EstimatesViewModel(MainViewModel workspace) : ObservableObj
     partial void OnWidthChanged(string value) => RebuildTakeoff(resetStandardQuantities: true);
     partial void OnSelectedSlatThicknessChanged(decimal value) => RebuildTakeoff();
     partial void OnSelectedSlatColorChanged(string value) => RebuildTakeoff();
-    partial void OnSelectedSidePlateInchesChanged(int value) => RebuildTakeoff(resetCoverQuantity: true);
+    partial void OnSelectedSidePlateInchesChanged(int value)
+    {
+        ApplyPanelPlateSize(value);
+        RebuildTakeoff(resetCoverQuantity: true);
+    }
     partial void OnSelectedSpringCountChanged(int value) => RebuildTakeoff();
     partial void OnSelectedManualSpringChanged(SpringSpecification? value) => RebuildTakeoff();
     internal void RefreshSlatRate()
     {
         OnPropertyChanged(nameof(SlatRateSummary));
+        RefreshChildPanelPrices();
         RebuildTakeoff();
     }
     partial void OnLaborChanged(string value) => RefreshDraftPreview();
@@ -136,6 +144,11 @@ public partial class EstimatesViewModel(MainViewModel workspace) : ObservableObj
     {
         if (resettingDraft)
             return;
+        if (HasMultiplePanels)
+        {
+            RebuildSharedTakeoff(resetStandardQuantities);
+            return;
+        }
         var previous = TakeoffRows.ToDictionary(r => r.Code);
         var rows = new List<TakeoffRow>();
         try
@@ -144,6 +157,8 @@ public partial class EstimatesViewModel(MainViewModel workspace) : ObservableObj
             foreach (var item in requirements)
             {
                 if (excludedMaterials.Contains(item.Code))
+                    continue;
+                if (IsPanelChild && OuterSupportCount == 0 && (item.Code is "GUIDE" or "SIDE-PLATE"))
                     continue;
                 var code = item.Code switch
                 {
@@ -171,6 +186,7 @@ public partial class EstimatesViewModel(MainViewModel workspace) : ObservableObj
                     "COVER" => SinglePanelParts.CoverSlats(SelectedSidePlateInches),
                     "SPRING" => CurrentSpring?.Count ?? 0,
                     "ROLLER" => CurrentSpring?.WheelCount ?? 0,
+                    "GUIDE" or "SIDE-PLATE" when IsPanelChild => OuterSupportCount,
                     _ => item.Quantity
                 };
                 var quantity = item.Code is not ("SPRING" or "ROLLER") && !resetStandardQuantities && !(resetCoverQuantity && item.Code == "COVER") && previous.TryGetValue(item.Code, out var old)
@@ -227,6 +243,7 @@ public partial class EstimatesViewModel(MainViewModel workspace) : ObservableObj
             TakeoffFeedback = string.IsNullOrWhiteSpace(Height) || string.IsNullOrWhiteSpace(Width)
                 ? "Enter height and width." : ex.Message;
         }
+        PanelPreviewChanged?.Invoke();
     }
 
     [RelayCommand]
@@ -375,6 +392,7 @@ public partial class EstimatesViewModel(MainViewModel workspace) : ObservableObj
 
     private EstimateInput Input()
     {
+        if (HasMultiplePanels) return MultiPanelInput();
         if (!excludedMaterials.Contains("SPRING") || !excludedMaterials.Contains("ROLLER"))
             _ = SpringMatrix.Resolve(MainViewModel.Number(Height, "Height"), MainViewModel.Number(Width, "Width"),
                 SelectedManualSpring?.Code, SelectedSpringCount);
@@ -400,8 +418,8 @@ public partial class EstimatesViewModel(MainViewModel workspace) : ObservableObj
         return new EstimateInput(workspace.ProjectId(), MainViewModel.Number(Height, "Height"), MainViewModel.Number(Width, "Width"),
             MainViewModel.Number(Labor, "Labor"), MainViewModel.Number(Expenses, "Other expenses"), MainViewModel.Number(Markup, "Markup"),
             extras.ToArray(), SelectedSlatThickness, SelectedSlatColor, quantities, slatCount, coverSlatCount,
-            SelectedSidePlateInches, CurrentSpring?.Count ?? SelectedSpringCount, excludedMaterials.OrderBy(c => c).ToArray(),
-            AutomaticSpring is null ? SelectedManualSpring?.Code : null);
+            SelectedSidePlateInches, CurrentSpring?.Count ?? SelectedSpringCount, EffectivePanelExclusions(),
+            AutomaticSpring is null ? SelectedManualSpring?.Code : null, GuideHeight: ProjectGuideHeight);
     }
 
     private static string Summary(Estimate e) =>
@@ -411,6 +429,6 @@ public partial class EstimatesViewModel(MainViewModel workspace) : ObservableObj
         $"Expenses {Money.Format(e.ExpensesCents)}  •  Markup {Money.Format(e.MarkupCents)}  •  Total {Money.Format(e.TotalCents)}";
 
     private static CostRow[] Lines(Estimate e) => e.Lines.Select(l => new CostRow(
-        $"{l.Name}{(l.IsExtra ? " (extra)" : "")}", $"{l.Quantity:0.###} {l.Unit}",
+        $"{PanelMaterials.LineName(e, l)}{(l.IsExtra ? " (extra)" : "")}", $"{l.Quantity:0.###} {l.Unit}",
         Money.Format(l.UnitPriceCents), Money.Format(l.TotalCents))).ToArray();
 }

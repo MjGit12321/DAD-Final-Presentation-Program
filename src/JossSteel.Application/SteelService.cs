@@ -7,7 +7,7 @@ public sealed class SteelService(ISteelStore store, EstimateCalculator calculato
     public Task InitializeAsync() => store.InitializeAsync();
     public Task<List<Customer>> CustomersAsync() => store.CustomersAsync();
     public Task<List<Project>> ProjectsAsync() => store.ProjectsAsync();
-    public Task<DashboardSummary> DashboardAsync() => store.DashboardAsync();
+    public Task<DashboardSummary> DashboardAsync(bool includeAllQuotations = false) => store.DashboardAsync(includeAllQuotations);
     public Task<List<Material>> MaterialsAsync() => store.MaterialsAsync();
     public Task<List<Estimate>> EstimatesAsync(int projectId) => store.EstimatesAsync(projectId);
     public Task<List<Quotation>> QuotationsAsync(int projectId) => store.QuotationsAsync(projectId);
@@ -23,7 +23,15 @@ public sealed class SteelService(ISteelStore store, EstimateCalculator calculato
     public Estimate PreviewEstimateDraft(EstimateInput input, IReadOnlyList<Material> catalog) =>
         calculator.Calculate(input, catalog);
 
-    public Task<int> AddCustomerAsync(string name, string phoneNumber = "", string email = "")
+    public Task<int> AddCustomerAsync(string name, string phoneNumber = "", string email = "") =>
+        store.AddCustomerAsync(ValidateCustomer(name, phoneNumber, email));
+
+    public Task UpdateCustomerAsync(Customer expected, string name, string phoneNumber, string email) =>
+        store.UpdateCustomerAsync(expected, ValidateCustomer(name, phoneNumber, email));
+
+    public Task DeleteCustomerAsync(Customer expected) => store.DeleteCustomerAsync(expected);
+
+    private static Customer ValidateCustomer(string name, string phoneNumber, string email)
     {
         phoneNumber = phoneNumber.Trim();
         email = email.Trim();
@@ -34,10 +42,10 @@ public sealed class SteelService(ISteelStore store, EstimateCalculator calculato
             (!System.Net.Mail.MailAddress.TryCreate(email, out var address) || address.Address != email ||
              !string.IsNullOrEmpty(address.DisplayName))))
             throw new BusinessRuleException("Enter a valid email address (up to 254 characters).");
-        return store.AddCustomerAsync(new Customer
+        return new Customer
         {
             Name = Required(name, "Customer name", 120), PhoneNumber = phoneNumber, Email = email
-        });
+        };
     }
 
     public Task<int> AddProjectAsync(int customerId, string name, string address = "", string company = "")
@@ -91,7 +99,8 @@ public sealed class SteelService(ISteelStore store, EstimateCalculator calculato
             if (reviewed.ProjectId != input.ProjectId || reviewed.HeightMetres != input.Height ||
                 reviewed.WidthMetres != input.Width || reviewed.LaborCents != estimate.LaborCents ||
                 reviewed.ExpensesCents != estimate.ExpensesCents || reviewed.MarkupPercent != input.MarkupPercent ||
-                reviewed.RuleSet != estimate.RuleSet || reviewed.SlatCount != estimate.SlatCount || reviewed.CoverSlatCount != estimate.CoverSlatCount ||
+                reviewed.RuleSet != estimate.RuleSet || reviewed.PanelCount != estimate.PanelCount || reviewed.PanelsJson != estimate.PanelsJson ||
+                reviewed.SlatCount != estimate.SlatCount || reviewed.CoverSlatCount != estimate.CoverSlatCount ||
                 reviewed.SidePlateInches != estimate.SidePlateInches || reviewed.SideGuideLengthFeet != estimate.SideGuideLengthFeet ||
                 reviewed.SpringCount != estimate.SpringCount || reviewed.ExcludedMaterialCodesJson != estimate.ExcludedMaterialCodesJson ||
                 reviewed.SlatThicknessMillimetres != estimate.SlatThicknessMillimetres || reviewed.SlatsColored != estimate.SlatsColored ||
@@ -156,8 +165,8 @@ public sealed class SteelService(ISteelStore store, EstimateCalculator calculato
             };
         });
 
-    private static (int, string, string, bool, decimal, long, long) LineValues(EstimateLine line) =>
-        (line.MaterialId, line.Name, line.Unit, line.IsExtra, line.Quantity, line.UnitPriceCents, line.TotalCents);
+    private static (int, string, string, bool, decimal, long, long, int) LineValues(EstimateLine line) =>
+        (line.MaterialId, line.Name, line.Unit, line.IsExtra, line.Quantity, line.UnitPriceCents, line.TotalCents, line.PanelNumber);
 
     private static string Required(string value, string field, int max)
     {

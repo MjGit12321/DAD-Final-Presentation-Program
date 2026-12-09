@@ -1,0 +1,57 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="JossSteel.Desktop.Views.QuotationSaveDialog" x:CompileBindings="False"
+        Width="500" SizeToContent="Height" MaxHeight="650" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource TextBrush}">
+  <StackPanel Margin="24" Spacing="20">
+    <Grid ColumnDefinitions="48,16,*">
+      <Border Width="48" Height="48" CornerRadius="24" Background="{DynamicResource TotalSurfaceBrush}" VerticalAlignment="Top">
+        <Path Width="24" Height="24" Stretch="Uniform" Stroke="{DynamicResource TotalTextBrush}" StrokeThickness="1.7"
+              HorizontalAlignment="Center" VerticalAlignment="Center"
+              Data="M 3,1 L 12,1 L 17,6 L 17,21 L 3,21 Z M 12,1 L 12,6 L 17,6 M 6,12 L 9,15 L 14,10" />
+      </Border>
+      <StackPanel Grid.Column="2" Spacing="6" VerticalAlignment="Center">
+        <TextBlock x:Name="Heading" FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Text="Confirm the details below before saving." FontSize="13" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" />
+      </StackPanel>
+    </Grid>
+    <Border Background="{DynamicResource InsetBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="16">
+      <StackPanel Spacing="14">
+        <StackPanel Spacing="4">
+          <TextBlock Text="Customer" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" />
+          <TextBlock Text="{Binding Projects.SelectedProject.Value.Customer.Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+        </StackPanel>
+        <StackPanel Spacing="4">
+          <TextBlock Text="Project" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" />
+          <TextBlock Text="{Binding Projects.SelectedProject.Value.Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+        </StackPanel>
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="Save as" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" VerticalAlignment="Center" />
+          <Border Grid.Column="1" Background="{DynamicResource NeutralBadgeBrush}" CornerRadius="10" Padding="10,4">
+            <TextBlock x:Name="RecordType" FontSize="12" />
+          </Border>
+        </Grid>
+      </StackPanel>
+    </Border>
+    <Border x:Name="TotalCard" Background="{DynamicResource TotalSurfaceBrush}" CornerRadius="6" Padding="16">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock x:Name="TotalLabel" Text="Final price" FontSize="13" Foreground="{DynamicResource TotalTextBrush}" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="1" Text="{Binding PreviewFinalTotal}" FontSize="23" FontWeight="Bold" Foreground="{DynamicResource TotalTextBrush}" />
+      </Grid>
+    </Border>
+    <Grid ColumnDefinitions="16,10,*">
+      <Path Width="16" Height="16" Stretch="Uniform" Stroke="{DynamicResource MutedTextBrush}" StrokeThickness="1.5" VerticalAlignment="Top"
+            Data="M 8,1 A 7,7 0 1 1 8,15 A 7,7 0 1 1 8,1 M 8,7 L 8,11 M 8,4 L 8,5" />
+      <TextBlock Grid.Column="2" x:Name="SaveInformation" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" />
+    </Grid>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="12">
+      <Button Content="Cancel" Click="Cancel" IsCancel="True" />
+      <Button Click="Confirm" Classes="primary">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Path Width="14" Height="14" Stretch="Uniform" Stroke="White" StrokeThickness="1.7" VerticalAlignment="Center" Data="M 1,1 L 12,1 L 15,4 L 15,15 L 1,15 Z M 4,1 L 4,6 L 11,6 L 11,1 M 4,15 L 4,10 L 12,10 L 12,15" />
+          <TextBlock x:Name="ConfirmLabel" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+    </StackPanel>
+  </StackPanel>
+</Window>

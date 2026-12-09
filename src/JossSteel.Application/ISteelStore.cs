@@ -13,8 +13,10 @@ public interface ISteelStore
     Task InitializeAsync();
     Task<List<Customer>> CustomersAsync();
     Task<List<Project>> ProjectsAsync();
-    Task<DashboardSummary> DashboardAsync();
+    Task<DashboardSummary> DashboardAsync(bool includeAllQuotations = false);
     Task<int> AddCustomerAsync(Customer customer);
+    Task UpdateCustomerAsync(Customer expected, Customer replacement);
+    Task DeleteCustomerAsync(Customer expected);
     Task<int> AddProjectAsync(Project project);
     Task<List<Material>> MaterialsAsync();
     Task SetPriceAsync(int id, long price);

@@ -8,11 +8,8 @@
   <Window.Styles>
     <Style Selector="TextBlock.formLabel"><Setter Property="FontSize" Value="12" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" /></Style>
     <Style Selector="TextBlock.formHint"><Setter Property="FontSize" Value="12" /><Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" /></Style>
-    <Style Selector="TextBox"><Setter Property="MinHeight" Value="36" /><Setter Property="FontSize" Value="13" /></Style>
-    <Style Selector="ComboBox"><Setter Property="MinHeight" Value="36" /><Setter Property="FontSize" Value="13" /></Style>
-    <Style Selector="Button.modalPrimary"><Setter Property="Background" Value="{DynamicResource PrimaryBrush}" /><Setter Property="Foreground" Value="White" /><Setter Property="BorderThickness" Value="0" /></Style>
-    <Style Selector="Button.modalPrimary:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource PrimaryHoverBrush}" /><Setter Property="Foreground" Value="White" /></Style>
-    <Style Selector="Button.modalPrimary:pressed /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource PrimaryPressedBrush}" /><Setter Property="Foreground" Value="White" /></Style>
+    <Style Selector="TextBox"><Setter Property="MinHeight" Value="40" /><Setter Property="FontSize" Value="13" /></Style>
+    <Style Selector="ComboBox"><Setter Property="MinHeight" Value="40" /><Setter Property="FontSize" Value="13" /></Style>
   </Window.Styles>
   <Grid RowDefinitions="Auto,*,Auto" Margin="24">
     <TextBlock x:Name="DialogHeading" FontSize="23" FontWeight="SemiBold" Margin="0,0,0,20" />
@@ -22,9 +19,9 @@
         <TextBlock x:Name="FormStatus" Text="{Binding Status}" IsVisible="False" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" AutomationProperties.Name="Form status" />
       </StackPanel>
     </ScrollViewer>
-    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,20,0,0" IsEnabled="{Binding !Busy}">
+    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="12" Margin="0,20,0,0" IsEnabled="{Binding !Busy}">
       <Button Content="Cancel" Click="Cancel" IsCancel="True" />
-      <Button validation:InputValidation.ValidateOnClick="True" x:Name="SaveButton" Content="Save" Click="Save" IsDefault="True" Classes="modalPrimary" />
+      <Button validation:InputValidation.ValidateOnClick="True" x:Name="SaveButton" Content="Save" Click="Save" IsDefault="True" Classes="primary" />
     </StackPanel>
   </Grid>
 </Window>

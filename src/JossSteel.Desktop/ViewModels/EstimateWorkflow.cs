@@ -44,6 +44,7 @@ public partial class EstimatesViewModel
 
     private void ClearWorkflow()
     {
+        ResetPanelState();
         IsCostsStep = false;
         workingDraftId = null;
         workingDraftVersion = 0;
@@ -59,7 +60,8 @@ public partial class EstimatesViewModel
         SelectedSlatThickness, SelectedSlatColor, SelectedSidePlateInches, SelectedSpringCount, SelectedManualSpring?.Code,
         excludedMaterials.OrderBy(c => c).ToArray(), TakeoffRows.Select(row =>
             new DraftMaterialRow(row.Code, row.MaterialId, row.Quantity, row.IsExtra)).ToArray(),
-        editingQuotationId, editingQuotationId.HasValue ? editingQuotationVersion : null, DraftDiscount, ChangeReason);
+        editingQuotationId, editingQuotationId.HasValue ? editingQuotationVersion : null, DraftDiscount, ChangeReason,
+        HasMultiplePanels ? PanelEditors.Select(p => p.Draft.CaptureDraft()).ToArray() : null);
 
     [RelayCommand]
     private Task SaveDraftAsync() => Workspace.RunAsync(async () =>
@@ -165,7 +167,7 @@ public partial class EstimatesViewModel
             else if (JsonSerializer.Deserialize<EstimateDraftData>(json) is
                 { Height: not null, Width: not null, Labor: not null, Expenses: not null, Markup: not null,
                     SlatColor: not null, ExcludedCodes: not null, Rows: not null, Discount: not null, ChangeReason: not null } loaded &&
-                loaded.Rows.All(row => row is { Code: not null, Quantity: not null }))
+                loaded.Rows.All(row => row is { Code: not null, Quantity: not null }) && ValidPanelDrafts(loaded.Panels))
                 data = loaded;
             else
                 throw new BusinessRuleException("The saved draft could not be read.");
@@ -214,6 +216,7 @@ public partial class EstimatesViewModel
                 restored.Add(new TakeoffRow(this, row.Code, material, row.Quantity));
         }
         TakeoffRows = restored;
+        RestorePanelDrafts(data.Panels);
         workingDraftId = source.IsDraft && !asNew ? source.Id : null;
         workingDraftVersion = source.IsDraft && !asNew ? source.Version : 0;
         editingQuotationId = data.QuotationId;
@@ -227,6 +230,7 @@ public partial class EstimatesViewModel
 
     private EstimateDraftData DraftFromEstimate(Estimate estimate)
     {
+        if (estimate.PanelCount > 1) return DraftFromPanelEstimate(estimate);
         var rows = new List<DraftMaterialRow>();
         var roles = new[] { "CURTAIN", "COVER", "GUIDE", "BOTTOM", "SIDE-PLATE", "BARREL-PIPE-S20", "BARS-SQUARE-05", "ROLLER", "SPRING" };
         var present = new HashSet<string>(StringComparer.Ordinal);

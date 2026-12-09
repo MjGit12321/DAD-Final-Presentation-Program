@@ -35,6 +35,7 @@ public partial class MainViewModel : ObservableObject
         Projects = new ProjectsViewModel(this);
         Catalog = new MaterialCatalogViewModel(this);
         Estimates = new EstimatesViewModel(this);
+        Estimates.AttachExtraMaterialPicker();
         Quotations = new QuotationsViewModel(this);
         Quotations.AttachProjectPicker();
     }
@@ -130,14 +131,15 @@ public partial class MainViewModel : ObservableObject
 
     internal async Task RefreshDashboardAsync()
     {
-        var summary = await Service.DashboardAsync();
+        var summary = await Service.DashboardAsync(includeAllQuotations: true);
         TotalProjects = summary.Projects;
         TotalQuotations = summary.Quotations;
         PendingEstimates = summary.PendingEstimates;
-        RecentQuotations = summary.Recent.Select(q => new DashboardQuotation(
+        var rows = summary.Recent.Select(q => new DashboardQuotation(
             q.ProjectId, q.Id, $"Q-{q.CreatedUtc:yyyy}-{q.Id:D3}", q.Customer, q.Project,
             DateTime.SpecifyKind(q.CreatedUtc, DateTimeKind.Utc).ToLocalTime().ToString("MMM dd, yyyy"),
             q.RevisionNumber > 0 ? "Revised" : "Saved", q.Remarks, q.RevisionNumber)).ToArray();
+        ReplaceDashboardQuotations(rows);
     }
 
     [RelayCommand]
