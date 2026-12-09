@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:validation="using:JossSteel.Desktop.Validation"
              x:Class="JossSteel.Desktop.Views.EstimatesView"
@@ -9,7 +9,7 @@
       <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="6" />
-      <Setter Property="Padding" Value="20" />
+      <Setter Property="Padding" Value="24" />
     </Style>
     <Style Selector="TextBlock.formLabel">
       <Setter Property="FontSize" Value="12" />
@@ -50,6 +50,20 @@
       <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
       <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
+    <Style Selector="TabControl.panelTabs TabItem">
+      <Setter Property="Padding" Value="22,12" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+    </Style>
+    <Style Selector="TabControl.panelTabs TabItem:selected">
+      <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+    </Style>
+    <Style Selector="Border.panelInset">
+      <Setter Property="Background" Value="{DynamicResource InsetBrush}" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="18" />
+    </Style>
   </UserControl.Styles>
   <UserControl.Resources>
     <DataTemplate x:Key="CostRowTemplate">
@@ -65,7 +79,7 @@
     <DataTemplate x:Key="EditableTakeoffTemplate">
       <Border BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,0,0,1" Padding="12,14">
         <StackPanel Spacing="12">
-          <Grid ColumnDefinitions="*,105,65,115,120,16,40">
+          <Grid ColumnDefinitions="*,88,44,100,110,16,40">
             <TextBlock Text="{Binding Name}" TextWrapping="Wrap" Margin="0,0,16,0" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
             <StackPanel Grid.Column="1" Margin="0,0,10,0" Spacing="4">
 
@@ -116,36 +130,44 @@
       </StackPanel>
     </DataTemplate>
     <DataTemplate x:Key="PanelEditorTemplate">
-      <Border Classes="quotationPanel" Margin="0,0,0,18">
-        <StackPanel Spacing="14">
-          <TextBlock Text="{Binding Title}" Classes="panelTitle" />
-          <StackPanel DataContext="{Binding Draft}" Spacing="14">
-            <Grid ColumnDefinitions="*,*">
-              <StackPanel Spacing="6" Margin="0,0,10,0">
-                <TextBlock Text="Panel width (m) *" Classes="formLabel" />
+          <StackPanel DataContext="{Binding Draft}" Spacing="14" Margin="0,16,0,0">
+            <Grid ColumnDefinitions="*,24,*">
+              <StackPanel Spacing="8">
+                <Grid ColumnDefinitions="*,16,*">
+              <StackPanel Spacing="6">
+                <TextBlock Text="Width (m) *" Classes="formHint" />
                 <TextBox x:Name="PanelWidthInput" validation:InputValidation.Rule="Dimension" Text="{Binding Width, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Panel width" />
                 <TextBlock Text="{Binding Tag.Error, ElementName=PanelWidthInput}" IsVisible="{Binding Tag.HasError, ElementName=PanelWidthInput}" Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
               </StackPanel>
-              <StackPanel Grid.Column="1" Spacing="6" Margin="10,0,0,0">
-                <TextBlock Text="Panel height (m) *" Classes="formLabel" />
+              <StackPanel Grid.Column="2" Spacing="6">
+                <TextBlock Text="Height (m) *" Classes="formHint" />
                 <TextBox x:Name="PanelHeightInput" validation:InputValidation.Rule="Dimension" Text="{Binding Height, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Panel height" />
                 <TextBlock Text="{Binding Tag.Error, ElementName=PanelHeightInput}" IsVisible="{Binding Tag.HasError, ElementName=PanelHeightInput}" Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
               </StackPanel>
-            </Grid>
-            <Grid ColumnDefinitions="*,*">
-              <StackPanel Spacing="6" Margin="0,0,10,0">
-                <TextBlock Text="Slat thickness (mm)" Classes="formLabel" />
+                </Grid>
+                <TextBlock Text="{Binding SlatCountSummary}" Classes="formHint" TextWrapping="Wrap" />
+              </StackPanel>
+              <StackPanel Grid.Column="2" Spacing="8">
+                <Grid ColumnDefinitions="*,16,*">
+              <StackPanel Spacing="6">
+                <TextBlock Text="Thickness (mm)" Classes="formHint" />
                 <ComboBox ItemsSource="{Binding SlatThicknessOptions}" SelectedItem="{Binding SelectedSlatThickness}" HorizontalAlignment="Stretch" />
               </StackPanel>
-              <StackPanel Grid.Column="1" Spacing="6" Margin="10,0,0,0">
-                <TextBlock Text="Slat color" Classes="formLabel" />
+              <StackPanel Grid.Column="2" Spacing="6">
+                <TextBlock Text="Color" Classes="formHint" />
                 <ComboBox ItemsSource="{Binding SlatColorOptions}" SelectedItem="{Binding SelectedSlatColor}" HorizontalAlignment="Stretch" />
               </StackPanel>
+                </Grid>
+                <TextBlock Text="{Binding CoverSummary}" Classes="formHint" />
+              </StackPanel>
             </Grid>
-            <TextBlock Text="{Binding SlatCountSummary}" Classes="formHint" TextWrapping="Wrap" />
-            <TextBlock Text="{Binding CoverSummary}" Classes="formHint" />
+            <Grid ColumnDefinitions="*,Auto,16,Auto">
+              <TextBlock Text="Material takeoff" Classes="formLabel" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="{Binding PreviewMaterialTotal}" Classes="summaryValue" VerticalAlignment="Center" />
+              <Button Grid.Column="3" Content="+ Add material" Click="OpenExtraDialog" IsEnabled="{Binding Projects.HasSelectedProject}" />
+            </Grid>
             <Border Classes="takeoffHeader">
-              <Grid ColumnDefinitions="*,105,65,115,120,16,40">
+              <Grid ColumnDefinitions="*,88,44,100,110,16,40">
                 <TextBlock Text="Material" Classes="formLabel" />
                 <TextBlock Grid.Column="1" Text="Qty" Classes="formLabel" TextAlignment="Right" Margin="0,0,10,0" />
                 <TextBlock Grid.Column="2" Text="Unit" Classes="formLabel" />
@@ -153,8 +175,10 @@
                 <TextBlock Grid.Column="4" Text="Subtotal" Classes="formLabel" TextAlignment="Right" />
               </Grid>
             </Border>
+            <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="0">
             <ItemsControl ItemsSource="{Binding DoorRows}" ItemTemplate="{StaticResource EditableTakeoffTemplate}" />
-            <Border Background="{DynamicResource TableHeaderBrush}" Padding="12,10">
+            <Border Background="{DynamicResource InsetBrush}" Padding="12,14" Margin="0,16,0,0">
               <StackPanel Spacing="10">
                 <TextBlock Text="Barrel assembly" Classes="formLabel" />
                 <TextBlock Text="{Binding SpringSummary}" Classes="formHint" TextWrapping="Wrap" />
@@ -168,24 +192,21 @@
               </StackPanel>
             </Border>
             <ItemsControl ItemsSource="{Binding BarrelRows}" ItemTemplate="{StaticResource EditableTakeoffTemplate}" />
-            <TextBlock Text="Extra materials" Classes="formLabel" IsVisible="{Binding HasExtraRows}" />
+            <Border Background="{DynamicResource InsetBrush}" Padding="12,14" Margin="0,16,0,0" IsVisible="{Binding HasExtraRows}">
+              <TextBlock Text="Extra materials" Classes="formLabel" />
+            </Border>
             <ItemsControl ItemsSource="{Binding ExtraRows}" ItemTemplate="{StaticResource EditableTakeoffTemplate}" />
-            <Grid ColumnDefinitions="*,Auto">
+            </StackPanel>
+            </ScrollViewer>
+            <StackPanel Spacing="12">
               <Button Content="Restore removed materials" Command="{Binding RestoreMaterialsCommand}" IsVisible="{Binding HasRemovedMaterials}" HorizontalAlignment="Left" />
-              <Button Grid.Column="1" Content="+ Add material" Click="OpenExtraDialog" />
-            </Grid>
-            <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Text="Panel materials subtotal" Classes="formLabel" />
-              <TextBlock Grid.Column="1" Text="{Binding PreviewMaterialTotal}" Classes="summaryValue" />
-            </Grid>
-            <TextBlock Text="{Binding TakeoffFeedback}" Classes="formHint" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding TakeoffFeedback}" Foreground="{DynamicResource WarningTextBrush}" Classes="formHint" TextWrapping="Wrap" />
+            </StackPanel>
           </StackPanel>
-        </StackPanel>
-      </Border>
     </DataTemplate>
   </UserControl.Resources>
-  <ScrollViewer x:Name="QuotationScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-    <StackPanel Margin="0,4,0,16" Spacing="18">
+  <Grid RowDefinitions="Auto,*">
+    <StackPanel Grid.Row="0" Margin="0,4,0,20" Spacing="12">
       <Grid ColumnDefinitions="40,20,*,Auto" MinHeight="48">
         <Button Classes="iconButton" Content="←" Command="{Binding OpenProjectsCommand}" AutomationProperties.Name="Back to projects"
                 HorizontalAlignment="Left" VerticalAlignment="Center" />
@@ -212,7 +233,10 @@
                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="6,0,0,0"
                 Classes.currentStep="{Binding IsCostsStep}" />
       </Grid>
-      <StackPanel IsVisible="{Binding IsDetailsStep}" Spacing="18">
+    </StackPanel>
+    <ScrollViewer Grid.Row="1" x:Name="QuotationScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="0,0,12,24" Spacing="24">
+      <StackPanel IsVisible="{Binding IsDetailsStep}" Spacing="24">
 
 
       <Border Classes="quotationPanel">
@@ -239,20 +263,17 @@
               </ComboBox>
             </StackPanel>
           </Grid>
-          <Grid ColumnDefinitions="100,16,*,Auto">
+        </StackPanel>
+      </Border>
+
+      <Border Classes="quotationPanel">
+        <StackPanel Spacing="20">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Path Width="17" Height="17" Stretch="Uniform" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.5" Data="M 1,1 L 15,1 L 15,15 L 1,15 Z M 8,1 L 8,15" VerticalAlignment="Center" />
+            <TextBlock Text="Opening setup" Classes="panelTitle" />
+          </StackPanel>
+          <Grid ColumnDefinitions="*,16,*,16,80,12,Auto">
             <StackPanel Spacing="6">
-              <TextBlock Text="Panels" Classes="formLabel" />
-              <ComboBox ItemsSource="{Binding PanelCountOptions}" SelectedItem="{Binding PanelCount, Mode=TwoWay}" HorizontalAlignment="Stretch" AutomationProperties.Name="Panel count" />
-            </StackPanel>
-            <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding HasMultiplePanels}">
-              <TextBlock Text="Plate size (in)" Classes="formLabel" />
-              <ComboBox ItemsSource="{Binding SidePlateOptions}" SelectedItem="{Binding SelectedSidePlateInches}" HorizontalAlignment="Left" MinWidth="100" AutomationProperties.Name="Shared plate size" />
-            </StackPanel>
-            <Button Grid.Column="3" Content="Equal split" Command="{Binding EqualSplitPanelsCommand}" IsVisible="{Binding HasMultiplePanels}" VerticalAlignment="Bottom" />
-          </Grid>
-          <TextBlock Text="Measurements" Classes="formLabel" />
-          <Grid ColumnDefinitions="*,*">
-            <StackPanel Spacing="5" Margin="0,0,10,0">
               <TextBlock Text="Width (m) *" Classes="formLabel" />
               <StackPanel  Spacing="4">
 
@@ -263,7 +284,7 @@
                          Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
             </StackPanel>
             </StackPanel>
-            <StackPanel Grid.Column="1" Spacing="5" Margin="10,0,0,0">
+            <StackPanel Grid.Column="2" Spacing="6">
               <TextBlock Text="Height (m) *" Classes="formLabel" />
               <StackPanel  Spacing="4">
 
@@ -274,9 +295,17 @@
                          Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
             </StackPanel>
             </StackPanel>
+            <StackPanel Grid.Column="4" Spacing="6">
+              <TextBlock Text="Panels" Classes="formLabel" />
+              <ComboBox ItemsSource="{Binding PanelCountOptions}" SelectedItem="{Binding PanelCount, Mode=TwoWay}" HorizontalAlignment="Stretch" AutomationProperties.Name="Panel count" />
+            </StackPanel>
+            <StackPanel Grid.Column="6" Spacing="6">
+              <TextBlock Text=" " Classes="formLabel" />
+              <Button Content="Equal split" Command="{Binding EqualSplitPanelsCommand}" IsEnabled="{Binding HasMultiplePanels}" AutomationProperties.Name="Split opening width equally between panels" />
+            </StackPanel>
           </Grid>
           <TextBlock Text="{Binding SlatCountSummary}" Classes="formHint" TextWrapping="Wrap" IsVisible="{Binding IsSinglePanel}" />
-          <TextBlock Text="Equal split uses the opening measurements. Adjust each panel below." Classes="formHint" TextWrapping="Wrap" IsVisible="{Binding HasMultiplePanels}" />
+          <TextBlock Text="{Binding PanelOpeningSummary}" Classes="formHint" TextWrapping="Wrap" IsVisible="{Binding HasMultiplePanels}" />
         </StackPanel>
       </Border>
 
@@ -284,42 +313,35 @@
         <StackPanel Spacing="14">
           <StackPanel Orientation="Horizontal" Spacing="9" ><Path Width="17" Height="17" Stretch="Uniform" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.5" Data="M 1,4 L 8,1 L 15,4 L 15,12 L 8,15 L 1,12 Z M 1,4 L 8,8 L 15,4 M 8,8 L 8,15" VerticalAlignment="Center" /><TextBlock Text="Materials" Classes="panelTitle" /></StackPanel>
 
-          <TextBlock Text="Measurements reset standard quantities." Classes="formHint" TextWrapping="Wrap" />
-          <Border Background="{DynamicResource WarmSurfaceBrush}" CornerRadius="5" Padding="16">
-            <Grid ColumnDefinitions="*,*">
-              <StackPanel Spacing="12" Margin="0,0,18,0">
-                <TextBlock Text="Slats" Classes="formLabel" />
-                <Grid ColumnDefinitions="*,*">
-                  <StackPanel Spacing="5" Margin="0,0,10,0">
-                    <TextBlock Text="Thickness (mm)" Classes="formHint" />
+          <Border Classes="panelInset">
+              <StackPanel Spacing="14">
+                <TextBlock Text="Slat specifications" Classes="formLabel" />
+                <Grid ColumnDefinitions="*,20,*,20,120">
+                  <StackPanel Spacing="6">
+                    <TextBlock Text="Thickness (mm)" Classes="formLabel" />
                     <ComboBox ItemsSource="{Binding SlatThicknessOptions}" SelectedItem="{Binding SelectedSlatThickness}"
                               AutomationProperties.Name="Slat thickness" HorizontalAlignment="Stretch" />
                   </StackPanel>
-                  <StackPanel Grid.Column="1" Spacing="5">
-                    <TextBlock Text="Color" Classes="formHint" />
+                  <StackPanel Grid.Column="2" Spacing="6">
+                    <TextBlock Text="Color" Classes="formLabel" />
                     <ComboBox ItemsSource="{Binding SlatColorOptions}" SelectedItem="{Binding SelectedSlatColor}"
                               AutomationProperties.Name="Slat color" HorizontalAlignment="Stretch" ToolTip.Tip="Silver = no color" />
                   </StackPanel>
-                </Grid>
-                <TextBlock Text="{Binding SlatRateSummary}" FontSize="12" Foreground="{DynamicResource AccentTextBrush}" TextWrapping="Wrap" />
-              </StackPanel>
-              <Border Grid.Column="1" BorderBrush="{DynamicResource WarmBorderBrush}" BorderThickness="1,0,0,0" Padding="18,0,0,0">
-                <StackPanel Spacing="12">
-                  <TextBlock Text="Side Plate" Classes="formLabel" />
-                  <StackPanel Spacing="5">
-                    <TextBlock Text="Size (in)" Classes="formHint" />
-                    <ComboBox ItemsSource="{Binding SidePlateOptions}" SelectedItem="{Binding SelectedSidePlateInches}"
-                              HorizontalAlignment="Stretch" AutomationProperties.Name="Side plate size" />
+                  <StackPanel Grid.Column="4" Spacing="6">
+                    <TextBlock Text="Plate size (in)" Classes="formLabel" />
+                    <ComboBox ItemsSource="{Binding SidePlateOptions}" SelectedItem="{Binding SelectedSidePlateInches}" HorizontalAlignment="Stretch" AutomationProperties.Name="Side plate size" />
                   </StackPanel>
-                  <TextBlock Text="{Binding CoverSummary}" FontSize="12" Foreground="{DynamicResource AccentTextBrush}" />
-                </StackPanel>
-              </Border>
-            </Grid>
+                </Grid>
+                <Grid ColumnDefinitions="*,20,Auto">
+                  <TextBlock Text="{Binding SlatRateSummary}" Classes="formHint" TextWrapping="Wrap" />
+                  <TextBlock Grid.Column="2" Text="{Binding CoverSummary}" Classes="formHint" />
+                </Grid>
+              </StackPanel>
           </Border>
           <Button Content="+ Add material" Click="OpenExtraDialog" Classes="secondary" HorizontalAlignment="Right" IsEnabled="{Binding Projects.HasSelectedProject}" />
           <StackPanel Spacing="0">
             <Border Classes="takeoffHeader">
-              <Grid ColumnDefinitions="*,105,65,115,120,16,40">
+              <Grid ColumnDefinitions="*,88,44,100,110,16,40">
                 <TextBlock Text="Material" Classes="formLabel" />
                 <TextBlock Grid.Column="1" Text="Qty" Classes="formLabel" TextAlignment="Right" Margin="0,0,10,0" />
                 <TextBlock Grid.Column="2" Text="Unit" Classes="formLabel" />
@@ -355,17 +377,29 @@
         </StackPanel>
       </Border>
 
-      <StackPanel IsVisible="{Binding HasMultiplePanels}" Spacing="0">
-        <TextBlock Text="{Binding PanelOpeningSummary}" Classes="formHint" Margin="0,0,0,12" />
-        <ItemsControl ItemsSource="{Binding PanelEditors}" ItemTemplate="{StaticResource PanelEditorTemplate}" />
-        <Border Classes="quotationPanel">
+      <Border Classes="quotationPanel" IsVisible="{Binding HasMultiplePanels}">
+      <StackPanel Spacing="18">
+        <Grid ColumnDefinitions="*,Auto,12,100">
+          <TextBlock Text="Materials" Classes="panelTitle" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="1" Text="Plate size (in)" Classes="formLabel" VerticalAlignment="Center" />
+          <ComboBox Grid.Column="3" ItemsSource="{Binding SidePlateOptions}" SelectedItem="{Binding SelectedSidePlateInches}" HorizontalAlignment="Stretch" AutomationProperties.Name="Side and center plate size" />
+        </Grid>
+          <TabControl Classes="panelTabs" ItemsSource="{Binding PanelEditors}" SelectedIndex="0"
+                      HorizontalContentAlignment="Stretch" ContentTemplate="{StaticResource PanelEditorTemplate}">
+            <TabControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding Title}" /></DataTemplate></TabControl.ItemTemplate>
+          </TabControl>
+        <Expander Header="Shared materials" IsExpanded="False" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                  Background="Transparent" BorderThickness="0" Padding="0">
+        <Border Padding="0,14,0,0">
           <StackPanel Spacing="14">
             <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Text="Shared center materials" Classes="panelTitle" VerticalAlignment="Center" />
+              <StackPanel Spacing="5" VerticalAlignment="Center">
+                <TextBlock Text="Center guides, center plates &amp; footbolts" Classes="formHint" TextWrapping="Wrap" />
+              </StackPanel>
               <Button Grid.Column="1" Content="+ Add material" Click="OpenExtraDialog" />
             </Grid>
             <Border Classes="takeoffHeader">
-              <Grid ColumnDefinitions="*,105,65,115,120,16,40">
+              <Grid ColumnDefinitions="*,88,44,100,110,16,40">
                 <TextBlock Text="Material" Classes="formLabel" />
                 <TextBlock Grid.Column="1" Text="Qty" Classes="formLabel" TextAlignment="Right" Margin="0,0,10,0" />
                 <TextBlock Grid.Column="2" Text="Unit" Classes="formLabel" />
@@ -377,16 +411,18 @@
             <TextBlock Text="Shared extra materials" Classes="formLabel" IsVisible="{Binding HasExtraRows}" />
             <ItemsControl ItemsSource="{Binding ExtraRows}" ItemTemplate="{StaticResource EditableTakeoffTemplate}" />
             <Button Content="Restore removed materials" Command="{Binding RestoreMaterialsCommand}" IsVisible="{Binding HasRemovedMaterials}" HorizontalAlignment="Left" />
-            <TextBlock Text="{Binding TakeoffFeedback}" Classes="formHint" Foreground="{DynamicResource WarningTextBrush}" TextWrapping="Wrap" />
           </StackPanel>
         </Border>
+        </Expander>
+        <TextBlock Text="{Binding TakeoffFeedback}" Classes="formHint" Foreground="{DynamicResource WarningTextBrush}" TextWrapping="Wrap" />
       </StackPanel>
+      </Border>
 
       <Button Content="Next: Costs →" Command="{Binding GoToCostsCommand}" Classes="primary"
               validation:InputValidation.ValidateOnClick="True" IsEnabled="{Binding Projects.HasSelectedProject}"
               HorizontalAlignment="Right" />
       </StackPanel>
-      <StackPanel IsVisible="{Binding IsCostsStep}" Spacing="18">
+      <StackPanel IsVisible="{Binding IsCostsStep}" Spacing="24">
       <Border Classes="quotationPanel">
         <StackPanel Spacing="16">
           <StackPanel Orientation="Horizontal" Spacing="9" ><Path Width="17" Height="17" Stretch="Uniform" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.5" Data="M 1,1 L 1,15 L 15,15 M 5,12 L 5,7 M 9,12 L 9,3 M 13,12 L 13,5" VerticalAlignment="Center" /><TextBlock Text="Costs" Classes="panelTitle" /></StackPanel>
@@ -513,4 +549,5 @@
 
     </StackPanel>
   </ScrollViewer>
+  </Grid>
 </UserControl>

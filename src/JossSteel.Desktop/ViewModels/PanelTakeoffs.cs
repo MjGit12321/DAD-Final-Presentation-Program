@@ -138,7 +138,7 @@ public partial class EstimatesViewModel
                 var material = Catalog.AllMaterials.FirstOrDefault(m => m.Code == item.MaterialCode)
                     ?? new Material { Code = item.MaterialCode, Name = item.Label, Unit = "pc" };
                 var quantity = !reset && previous.TryGetValue(item.Key, out var old) ? old.Quantity : "1";
-                rows.Add(new TakeoffRow(this, item.Key, material, quantity, label: item.Label));
+                rows.Add(new TakeoffRow(this, item.Key, material, quantity, label: PanelMaterials.SharedName(item.Label)));
             }
         }
         catch (BusinessRuleException) { }
