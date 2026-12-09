@@ -5,4 +5,5 @@ public sealed record DraftMaterialRow(string Code, int MaterialId, string Quanti
 public sealed record EstimateDraftData(string Height, string Width, string Labor, string Expenses, string Markup,
     decimal SlatThickness, string SlatColor, int SidePlateInches, int SpringCount, string? ManualSpringCode,
     IReadOnlyList<string> ExcludedCodes, IReadOnlyList<DraftMaterialRow> Rows,
-    int? QuotationId, int? QuotationVersion, string Discount, string ChangeReason);
+    int? QuotationId, int? QuotationVersion, string Discount, string ChangeReason,
+    IReadOnlyList<EstimateDraftData>? Panels = null);

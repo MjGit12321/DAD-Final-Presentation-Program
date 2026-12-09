@@ -13,7 +13,7 @@ namespace JossSteel.Tests;
 
 public sealed class WorkflowTests : IAsyncLifetime
 {
-    private const long ExpectedEstimateCents = 965_800;
+    private const long ExpectedEstimateCents = 962_700;
     private readonly string folder = Directory.CreateTempSubdirectory("joss-steel-tests-").FullName;
     private Factory factory = null!;
     private SteelService service = null!;
@@ -54,9 +54,9 @@ public sealed class WorkflowTests : IAsyncLifetime
         Assert.Equal(project, fresh.ProjectId);
         // A 2 m x 3 m opening uses 33 curtain slats, 8 cover slats, and two I springs
         // with four wheels. Material costs are PHP 8,470; labor and expenses add PHP 310.
-        // PHP 8,780 plus 10% markup gives PHP 9,658.
+        // PHP 8,470 materials + PHP 847 material markup + PHP 310 labor/expenses = PHP 9,627.
         Assert.Equal(ExpectedEstimateCents, fresh.TotalCents);
-        Assert.Equal(87_800, fresh.MarkupCents);
+        Assert.Equal(84_700, fresh.MarkupCents);
         Assert.Equal(33, fresh.SlatCount);
         Assert.Equal(0.4m, fresh.SlatThicknessMillimetres);
         Assert.Equal("Silver", fresh.SlatColor);

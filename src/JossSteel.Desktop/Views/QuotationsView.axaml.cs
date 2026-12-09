@@ -5,12 +5,63 @@ using JossSteel.Application;
 using JossSteel.Desktop.Export;
 using JossSteel.Desktop.ViewModels;
 using JossSteel.Domain;
+using Avalonia;
+using Avalonia.Input;
+using Avalonia.Threading;
+using System.ComponentModel;
+using Avalonia.VisualTree;
 
 namespace JossSteel.Desktop.Views;
 
 public partial class QuotationsView : UserControl
 {
-    public QuotationsView() => InitializeComponent();
+    private QuotationsViewModel? navigationModel;
+    private Vector savedListOffset;
+    private ScrollViewer? RecordListScroller => SavedRecordsList.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
+
+    public QuotationsView()
+    {
+        InitializeComponent();
+        DataContextChanged += (_, _) =>
+        {
+            if (navigationModel is not null) navigationModel.PropertyChanged -= OnRecordNavigationChanged;
+            navigationModel = DataContext as QuotationsViewModel;
+            if (navigationModel is not null) navigationModel.PropertyChanged += OnRecordNavigationChanged;
+        };
+    }
+
+    private void OnRecordNavigationChanged(object? sender, PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName != nameof(QuotationsViewModel.IsRecordDetailsOpen)) return;
+        if (navigationModel?.IsRecordDetailsOpen == true)
+        {
+            savedListOffset = RecordListScroller?.Offset ?? default;
+            Dispatcher.UIThread.Post(() => RecordDetailsScroll.Offset = default, DispatcherPriority.Loaded);
+        }
+        else
+            Dispatcher.UIThread.Post(() =>
+            {
+                SavedRecordsList.Focus();
+                if (RecordListScroller is { } scroller) scroller.Offset = savedListOffset;
+            }, DispatcherPriority.Loaded);
+    }
+
+    private void OpenRecordDetails(object? sender, TappedEventArgs args)
+    {
+        var item = args.Source as ListBoxItem ?? (args.Source as Visual)?.GetVisualAncestors().OfType<ListBoxItem>().FirstOrDefault();
+        if (DataContext is QuotationsViewModel model && item?.DataContext is SavedQuotationRecord record)
+            model.ShowRecordDetailsCommand.Execute(record);
+    }
+
+    private void OpenRecordDetailsKey(object? sender, KeyEventArgs args)
+    {
+        if ((args.Key is Key.Enter or Key.Space) && DataContext is QuotationsViewModel model &&
+            sender is ListBox { SelectedItem: SavedQuotationRecord record })
+        {
+            args.Handled = true;
+            model.ShowRecordDetailsCommand.Execute(record);
+        }
+    }
 
     private async void SelectRecordProject(object? sender, SelectionChangedEventArgs args)
     {

@@ -33,6 +33,8 @@ public sealed class Material
 
 public sealed class Estimate
 {
+    public int PanelCount { get; set; } = 1;
+    public string PanelsJson { get; set; } = "[]";
     public int Id { get; set; }
     public string RecordName { get; set; } = "";
     public int RecordNumber { get; set; }
@@ -64,6 +66,7 @@ public sealed class Estimate
 
 public sealed class EstimateLine
 {
+    public int PanelNumber { get; set; } = 1;
     public int Id { get; set; }
     public int EstimateId { get; set; }
     public int MaterialId { get; set; }

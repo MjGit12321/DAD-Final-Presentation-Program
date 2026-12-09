@@ -1,0 +1,46 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="JossSteel.Desktop.Views.CustomerActionDialog" x:CompileBindings="False"
+        Width="480" SizeToContent="Height" MaxHeight="620" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource TextBrush}">
+  <StackPanel Margin="24" Spacing="20">
+    <Grid ColumnDefinitions="48,16,*">
+      <Border Width="48" Height="48" CornerRadius="24" Background="{DynamicResource WarmSurfaceBrush}">
+        <Path x:Name="ActionSymbol" Width="24" Height="24" Stretch="Uniform" Stroke="{DynamicResource WarningTextBrush}"
+              StrokeThickness="1.6" HorizontalAlignment="Center" VerticalAlignment="Center"
+              Data="M 12,2 L 23,22 L 1,22 Z M 12,8 L 12,14 M 12,17 L 12,18" />
+      </Border>
+      <StackPanel Grid.Column="2" Spacing="6" VerticalAlignment="Center">
+        <TextBlock x:Name="Heading" FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock x:Name="Explanation" FontSize="13" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" />
+      </StackPanel>
+    </Grid>
+    <Border Background="{DynamicResource InsetBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="16">
+      <StackPanel Spacing="12">
+        <TextBlock x:Name="CustomerName" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <StackPanel Spacing="4">
+          <TextBlock Text="Phone" FontSize="11" Foreground="{DynamicResource MutedTextBrush}" />
+          <TextBlock x:Name="CustomerPhone" FontSize="13" TextWrapping="Wrap" />
+        </StackPanel>
+        <StackPanel Spacing="4">
+          <TextBlock Text="Email" FontSize="11" Foreground="{DynamicResource MutedTextBrush}" />
+          <TextBlock x:Name="CustomerEmail" FontSize="13" TextWrapping="Wrap" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+    <Border Background="{DynamicResource WarmSurfaceBrush}" CornerRadius="6" Padding="12">
+      <TextBlock x:Name="ImpactMessage" FontSize="12" Foreground="{DynamicResource WarningTextBrush}" TextWrapping="Wrap" />
+    </Border>
+    <TextBlock x:Name="ActionError" IsVisible="False" Foreground="{DynamicResource ErrorTextBrush}" FontSize="12" TextWrapping="Wrap" />
+    <StackPanel x:Name="Actions" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="12">
+      <Button x:Name="CancelButton" Content="Cancel" Click="Cancel" IsCancel="True" />
+      <Button x:Name="ConfirmButton" Click="Confirm" Classes="primary">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Path x:Name="ConfirmSymbol" Width="14" Height="14" Stretch="Uniform" Stroke="White" StrokeThickness="1.6" VerticalAlignment="Center"
+                Data="M 3,4 L 13,4 M 6,1 L 10,1 L 11,4 M 4,4 L 5,15 L 11,15 L 12,4 M 7,7 L 7,12 M 9,7 L 9,12" />
+          <TextBlock x:Name="ConfirmLabel" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+    </StackPanel>
+  </StackPanel>
+</Window>

@@ -149,7 +149,9 @@ public sealed class InputValidation : AvaloniaObject
 
     private static string? QuantityError(decimal value, TakeoffRow? row)
     {
-        var whole = row is { IsSlat: true } || row?.Code is "GUIDE" or "SIDE-PLATE" or "BARREL-PIPE-S20" or "BARS-SQUARE-05" or "SPRING" or "ROLLER";
+        if (row?.IsSlat == true && value > 0 && row.Draft.SlatLengthMetres > 0 && value > 200_000 / row.Draft.SlatLengthMetres)
+            return "The total slat length must not exceed 200,000 metres.";
+        var whole = row is { IsSlat: true } || row?.IsPieceCount == true;
         var decimals = whole ? 0 : row?.Code == "BOTTOM" ? 1 : 3;
         var maximum = row?.IsSlat == true ? 200_000 : 10_000;
         return value > 0 && value <= maximum && decimal.Round(value, decimals) == value ? null

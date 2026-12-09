@@ -10,14 +10,15 @@ public sealed record EstimateInput(int ProjectId, decimal Height, decimal Width,
     decimal SlatThicknessMillimetres = 0.4m, string SlatColor = "Silver",
     IReadOnlyList<MaterialQuantityOverride>? QuantityOverrides = null, int? SlatCountOverride = null,
     int? CoverSlatCount = null, int SidePlateInches = 13, int SpringCount = 1,
-    IReadOnlyList<string>? ExcludedMaterialCodes = null, string? ManualSpringCode = null);
+    IReadOnlyList<string>? ExcludedMaterialCodes = null, string? ManualSpringCode = null,
+    IReadOnlyList<EstimateInput>? Panels = null, decimal? GuideHeight = null);
 public sealed record MaterialRequirement(string Code, decimal Quantity);
 
 public interface ISteelRules
 {
     string Version { get; }
     IReadOnlyList<MaterialRequirement> StandardMaterials(decimal height, decimal width);
-    long Markup(long subtotal, decimal percent);
+    long Markup(long materialTotal, decimal percent);
     long DiscountedTotal(long current, decimal discount);
 }
 
@@ -79,7 +80,7 @@ public static class BarrelAssembly
 
 public sealed class ProvisionalSteelRules : ISteelRules
 {
-    public string Version => "Single panel v6; workshop spring matrix; dimensions rounded up to 0.2 m";
+    public string Version => "Roll-up v9; shared guide length; per-panel BOM; material-only markup; workshop spring matrix";
 
     public IReadOnlyList<MaterialRequirement> StandardMaterials(decimal height, decimal width)
     {
@@ -98,7 +99,7 @@ public sealed class ProvisionalSteelRules : ISteelRules
         ];
     }
 
-    public long Markup(long subtotal, decimal percent) => Money.RoundCents(subtotal * percent / 100);
+    public long Markup(long materialTotal, decimal percent) => Money.RoundCents(materialTotal * percent / 100);
 
     public long DiscountedTotal(long current, decimal discount)
     {
@@ -124,7 +125,7 @@ public static class Money
     public static string Format(long cents) => $"₱{cents / 100m:N2}";
 }
 
-public sealed class EstimateCalculator(ISteelRules rules)
+public sealed partial class EstimateCalculator(ISteelRules rules)
 {
     public IReadOnlyList<MaterialRequirement> MaterialRequirements(decimal height, decimal width)
     {
@@ -134,6 +135,12 @@ public sealed class EstimateCalculator(ISteelRules rules)
     }
 
     public Estimate Calculate(EstimateInput input, IReadOnlyList<Material> catalog)
+    {
+        if (input.Panels is { Count: > 0 }) return CalculatePanels(input, catalog);
+        return CalculateSinglePanel(input, catalog);
+    }
+
+    private Estimate CalculateSinglePanel(EstimateInput input, IReadOnlyList<Material> catalog)
     {
         if (!ValidDimension(input.Height) || !ValidDimension(input.Width))
             throw new BusinessRuleException("Height and width must each be 0.1–100 metres with at most three decimal places.");
@@ -153,7 +160,10 @@ public sealed class EstimateCalculator(ISteelRules rules)
         var excluded = (input.ExcludedMaterialCodes ?? []).ToHashSet(StringComparer.Ordinal);
         if (excluded.Any(code => !requirements.Any(r => r.Code == code)))
             throw new BusinessRuleException("An excluded material is not part of this takeoff.");
-        var guideLength = excluded.Contains("GUIDE") ? 0 : SinglePanelParts.GuideLength(input.Height);
+        var guideHeight = input.GuideHeight ?? input.Height;
+        if (!ValidDimension(guideHeight) || guideHeight < input.Height)
+            throw new BusinessRuleException("Guide height must cover the panel height.");
+        var guideLength = excluded.Contains("GUIDE") ? 0 : SinglePanelParts.GuideLength(guideHeight);
         var spring = excluded.Contains("SPRING") && excluded.Contains("ROLLER") ? null
             : SpringMatrix.Resolve(input.Height, input.Width, input.ManualSpringCode, input.SpringCount);
         var overrides = input.QuantityOverrides ?? [];
@@ -209,8 +219,9 @@ public sealed class EstimateCalculator(ISteelRules rules)
         if (lines.Count == 0)
             throw new BusinessRuleException("Include at least one material before reviewing this estimate.");
 
-        var subtotal = lines.Sum(l => l.TotalCents) + labor + expenses;
-        var markup = rules.Markup(subtotal, input.MarkupPercent);
+        var materialTotal = lines.Sum(l => l.TotalCents);
+        var subtotal = materialTotal + labor + expenses;
+        var markup = rules.Markup(materialTotal, input.MarkupPercent);
         return new Estimate
         {
             ProjectId = input.ProjectId, HeightMetres = input.Height, WidthMetres = input.Width,

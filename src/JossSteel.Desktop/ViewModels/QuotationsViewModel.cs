@@ -49,9 +49,8 @@ public partial class QuotationsViewModel(MainViewModel workspace) : ObservableOb
             $"Q-{quote.CreatedUtc:yyyy}-{quote.Id:D3}",
             DateTime.SpecifyKind(SelectedRecord?.SavedUtc ?? quote.CreatedUtc, DateTimeKind.Utc).ToLocalTime().ToString("MMM dd, yyyy"),
             quote.RevisionNumber, project.Customer.Name, project.Customer.PhoneNumber, project.Customer.Email,
-            project.Name, $"{estimate.WidthMetres:0.###} m wide × {estimate.HeightMetres:0.###} m high",
-            estimate.Lines.Select(line => new CustomerQuotationMaterial(line.Name,
-                $"{line.Quantity:0.###} {line.Unit}")).ToArray(), quote.CurrentCents,
+            project.Name, PanelMaterials.QuotationDescription(estimate),
+            [], quote.CurrentCents,
             DateTime.SpecifyKind(SelectedRecord?.SavedUtc ?? quote.CreatedUtc, DateTimeKind.Utc).ToLocalTime().AddDays(7).ToString("MMM dd, yyyy"),
             QuoteName(quote), project.Address, project.Company);
         try
@@ -98,8 +97,8 @@ public partial class QuotationsViewModel(MainViewModel workspace) : ObservableOb
             IsPreviousSelection ? "Previous version" : quote.RevisionNumber > 0 ? "Revised" : "Saved",
             DateTime.SpecifyKind(SelectedRecord?.SavedUtc ?? quote.CreatedUtc, DateTimeKind.Utc).ToLocalTime().ToString("MMM dd, yyyy"),
             project?.Name ?? "", project?.Customer.Name ?? "",
-            estimate is null ? "" : $"{estimate.WidthMetres:0.###} m wide × {estimate.HeightMetres:0.###} m high",
-            estimate?.Lines.Select(l => new CostRow(l.Name + (l.IsExtra ? " (extra)" : ""),
+            estimate is null ? "" : PanelMaterials.Measurements(estimate),
+            estimate?.Lines.Select(l => new CostRow(PanelMaterials.LineName(estimate, l) + (l.IsExtra ? " (extra)" : ""),
                 $"{l.Quantity:0.###} {l.Unit}", Money.Format(l.UnitPriceCents), Money.Format(l.TotalCents))).ToArray() ?? [],
             estimate is null ? "" : Money.Format(estimate.LaborCents),
             estimate is null ? "" : Money.Format(estimate.ExpensesCents),
@@ -107,8 +106,8 @@ public partial class QuotationsViewModel(MainViewModel workspace) : ObservableOb
             estimate is not null,
             string.IsNullOrWhiteSpace(project?.Customer.PhoneNumber) ? "Not provided" : project.Customer.PhoneNumber,
             string.IsNullOrWhiteSpace(project?.Customer.Email) ? "Not provided" : project.Customer.Email,
-            estimate?.SlatCount is int slats ? $"{slats} slats" : "Not recorded",
-            estimate?.CoverSlatCount is int cover ? $"{cover} slats" : "Not recorded",
+            estimate?.PanelCount > 1 ? "Listed per panel in the breakdown" : estimate?.SlatCount is int slats ? $"{slats} slats" : "Not recorded",
+            estimate?.PanelCount > 1 ? "Listed per panel in the breakdown" : estimate?.CoverSlatCount is int cover ? $"{cover} slats" : "Not recorded",
             estimate is null ? "" : Money.Format(estimate.TotalCents));
     }
 

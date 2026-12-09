@@ -15,6 +15,7 @@
         <ColorPaletteResources x:Key="Dark" Accent="#66C9C1" />
       </FluentTheme.Palettes>
     </FluentTheme>
+    <StyleInclude Source="avares://JossSteel/Themes/Buttons.axaml" />
     <Style Selector="Window">
       <Setter Property="FontFamily" Value="Segoe UI" />
       <Setter Property="FontSize" Value="14" />
@@ -50,10 +51,6 @@
       <Setter Property="Padding" Value="10,8" />
       <Setter Property="BorderBrush" Value="{DynamicResource SeparatorBrush}" />
       <Setter Property="BorderThickness" Value="0,0,0,1" />
-    </Style>
-    <Style Selector="Button">
-      <Setter Property="Padding" Value="13,7" />
-      <Setter Property="CornerRadius" Value="6" />
     </Style>
     <Style Selector="TabItem">
       <Setter Property="FontSize" Value="15" />

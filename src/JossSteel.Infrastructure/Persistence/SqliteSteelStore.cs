@@ -24,19 +24,20 @@ public sealed class SqliteSteelStore(IDbContextFactory<SteelDb> factory) : IStee
         return await db.Projects.AsNoTracking().Include(p => p.Customer).OrderBy(p => p.Name).ToListAsync();
     }
 
-    public async Task<DashboardSummary> DashboardAsync()
+    public async Task<DashboardSummary> DashboardAsync(bool includeAllQuotations = false)
     {
         await using var db = await factory.CreateDbContextAsync();
         var superseded = db.QuotationRevisions.Where(r => r.PreviousEstimateId.HasValue)
             .Select(r => r.PreviousEstimateId!.Value);
         var pending = await db.Estimates.CountAsync(e => !e.IsDraftHistory &&
             (e.IsDraft || (!db.Quotations.Any(q => q.EstimateId == e.Id) && !superseded.Contains(e.Id))));
-        var recent = await (from quote in db.Quotations
+        var quotationQuery = from quote in db.Quotations
                             join estimate in db.Estimates on quote.EstimateId equals estimate.Id
                             join project in db.Projects on estimate.ProjectId equals project.Id
                             orderby quote.CreatedUtc descending, quote.Id descending
                             select new DashboardQuote(project.Id, quote.Id, project.Customer.Name, project.Name,
-                                quote.CreatedUtc, quote.RevisionNumber, quote.Remarks)).Take(6).ToListAsync();
+                                quote.CreatedUtc, quote.RevisionNumber, quote.Remarks);
+        var recent = await (includeAllQuotations ? quotationQuery : quotationQuery.Take(6)).ToListAsync();
         return new DashboardSummary(await db.Projects.CountAsync(), await db.Quotations.CountAsync(), pending, recent);
     }
 
@@ -46,6 +47,31 @@ public sealed class SqliteSteelStore(IDbContextFactory<SteelDb> factory) : IStee
         db.Customers.Add(customer);
         await db.SaveChangesAsync();
         return customer.Id;
+    }
+
+    public async Task UpdateCustomerAsync(Customer expected, Customer replacement)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        var changed = await db.Customers.Where(c => c.Id == expected.Id && c.Name == expected.Name &&
+            c.PhoneNumber == expected.PhoneNumber && c.Email == expected.Email)
+            .ExecuteUpdateAsync(update => update.SetProperty(c => c.Name, replacement.Name)
+                .SetProperty(c => c.PhoneNumber, replacement.PhoneNumber).SetProperty(c => c.Email, replacement.Email));
+        if (changed == 0)
+            throw new BusinessRuleException("This customer changed or was deleted. Reopen the customer before editing.");
+    }
+
+    public async Task DeleteCustomerAsync(Customer expected)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        if (await db.Projects.AnyAsync(p => p.CustomerId == expected.Id))
+            throw new BusinessRuleException("This customer has linked projects and cannot be deleted.");
+        var deleted = await db.Customers.Where(c => c.Id == expected.Id && c.Name == expected.Name &&
+            c.PhoneNumber == expected.PhoneNumber && c.Email == expected.Email)
+            .ExecuteDeleteAsync();
+        if (deleted == 0)
+            throw new BusinessRuleException("This customer changed or was deleted. Reopen the customer before deleting.");
+        await transaction.CommitAsync();
     }
 
     public async Task<int> AddProjectAsync(Project project)
@@ -145,6 +171,7 @@ public sealed class SqliteSteelStore(IDbContextFactory<SteelDb> factory) : IStee
             Version = (previous?.Version ?? 0) + 1 };
         draft.RecordName = previous?.RecordName ?? RecordNames.Draft(project.Name, draft.RecordNumber);
         draft.DraftJson = json;
+        draft.PanelCount = System.Text.Json.JsonSerializer.Deserialize<EstimateDraftData>(json)?.Panels?.Count ?? 1;
         draft.CreatedUtc = updatedUtc;
         draft.RuleSet = "Unfinished draft";
         if (previous is not null)

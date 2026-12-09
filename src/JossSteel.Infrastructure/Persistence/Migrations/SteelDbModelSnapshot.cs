@@ -125,6 +125,13 @@ namespace JossSteel.Core.Persistence.Migrations
                     b.Property<int>("RecordNumber")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("PanelCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("PanelsJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ProjectId");
@@ -162,6 +169,9 @@ namespace JossSteel.Core.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<long>("UnitPriceCents")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("PanelNumber")
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");

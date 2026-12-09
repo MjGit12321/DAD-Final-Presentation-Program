@@ -49,7 +49,7 @@ public static class CustomerQuotationPdf
         const float margin = 42, right = PageWidth - margin;
         // This conservative text-derived recording bound avoids clipping before fitting the complete form.
         var textLength = (long)quotation.Customer.Length + quotation.PhoneNumber.Length + quotation.Email.Length +
-            quotation.Project.Length + quotation.Address.Length + quotation.Company.Length + quotation.Dimensions.Length + quotation.Materials.Sum(m => (long)m.Description.Length + m.Quantity.Length + 16);
+            quotation.Project.Length + quotation.Address.Length + quotation.Company.Length + quotation.Dimensions.Length;
         var contentBound = PageHeight + 24f * (textLength + 2048);
         float[] columns = [margin, margin + 50, margin + 140, right - 166, right - 83, right];
         SKCanvas canvas = null!;
@@ -100,7 +100,7 @@ public static class CustomerQuotationPdf
         }
         void TableHeader()
         {
-            var projectHeading = $"{quotation.Project.Trim()} MANUAL ROLL UP DOOR".Trim();
+            var projectHeading = $"{quotation.Project.Trim().ToUpperInvariant()} - Manual roll up door";
             var headingLines = Wrap(projectHeading, bold, right - margin - 20).ToArray();
             var headingHeight = Math.Max(26, headingLines.Length * 14 + 12);
             Box(margin, y, right - margin, headingHeight);
@@ -126,19 +126,13 @@ public static class CustomerQuotationPdf
             if (!string.IsNullOrWhiteSpace(quotation.Email)) InfoRow("EMAIL", quotation.Email, "", "");
             y += 14;
 
-            // Match the company sample: one complete set, with specifications inside its description cell.
+            // Keep the company table, describing only the panels and their measurements.
             var descriptionWidth = columns[3] - columns[2] - 20;
             var description = new List<(string Text, bool Heading, float Gap)>();
-            foreach (var line in Wrap(quotation.Dimensions, body, descriptionWidth)) description.Add((line, false, 0));
-            if (quotation.Materials.Count > 0)
+            foreach (var paragraph in quotation.Dimensions.Split('\n'))
             {
-                description.Add(("", false, 0));
-                description.Add(("MATERIALS / SPECIFICATIONS:", true, 3));
-                foreach (var material in quotation.Materials)
-                {
-                    var lines = Wrap($"- {material.Description} ({material.Quantity})", body, descriptionWidth).ToArray();
-                    for (var i = 0; i < lines.Length; i++) description.Add((lines[i], false, i == lines.Length - 1 ? 3 : 0));
-                }
+                if (string.IsNullOrWhiteSpace(paragraph)) description.Add(("", false, 0));
+                else foreach (var line in Wrap(paragraph, body, descriptionWidth)) description.Add((line, false, 0));
             }
             var amount = (quotation.TotalCents / 100m).ToString("N2", CultureInfo.CurrentCulture);
             var amountLines = Wrap(amount, bold, 63).ToArray();
