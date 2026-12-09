@@ -33,6 +33,8 @@ public partial class EstimatesView : UserControl
     {
         if (args.PropertyName == nameof(EstimatesViewModel.IsCostsStep))
             Dispatcher.UIThread.Post(() => QuotationScroll.Offset = default);
+        else if (args.PropertyName == nameof(EstimatesViewModel.IsReviewOpen) && stepModel?.IsReviewOpen == true)
+            Dispatcher.UIThread.Post(() => ReviewScroll.Offset = default);
     }
 
     private async void EditBomQuantity(object? sender, PointerPressedEventArgs args)

@@ -72,6 +72,7 @@ public partial class EstimatesViewModel(MainViewModel workspace, bool isPanelChi
     public string PreviewExpensesTotal => reviewedEstimate is { } e ? Money.Format(e.ExpensesCents) : "—";
     public string PreviewMarkupTotal => reviewedEstimate is { } e ? Money.Format(e.MarkupCents) : "—";
     public string PreviewGrandTotal => reviewedEstimate is { } e ? Money.Format(e.TotalCents) : "—";
+    public string ReviewMeasurements => reviewedEstimate is { } e ? PanelMaterials.Measurements(e) : "";
     public string EstimateCount => $"{Estimates.Count} {(Estimates.Count == 1 ? "estimate" : "estimates")}";
     public bool HasPreview => reviewedEstimate is not null && !draftSaved;
     public bool HasSavedEstimate => SelectedEstimate?.Value.IsDraft == false && SavedLines.Count > 0;
@@ -105,7 +106,7 @@ public partial class EstimatesViewModel(MainViewModel workspace, bool isPanelChi
     [ObservableProperty] private string takeoffFeedback = "Enter height and width.";
     public bool HasTakeoffRows => TakeoffRows.Count > 0;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasPreview), nameof(PreviewMaterialTotal), nameof(PreviewLaborTotal),
-        nameof(PreviewExpensesTotal), nameof(PreviewMarkupTotal), nameof(PreviewGrandTotal), nameof(PreviewDiscountTotal), nameof(PreviewFinalTotal), nameof(CanFinalize))]
+        nameof(PreviewExpensesTotal), nameof(PreviewMarkupTotal), nameof(PreviewGrandTotal), nameof(PreviewDiscountTotal), nameof(PreviewFinalTotal), nameof(CanFinalize), nameof(ReviewMeasurements))]
     private IReadOnlyList<CostRow> previewLines = [];
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasSavedEstimate))] private IReadOnlyList<CostRow> savedLines = [];
     [ObservableProperty, NotifyPropertyChangedFor(nameof(EstimateCount))] private IReadOnlyList<Choice<Estimate>> estimates = [];
