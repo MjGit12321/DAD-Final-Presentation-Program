@@ -23,8 +23,14 @@ public static class PanelMaterials
         return materials;
     }
 
+    public static string SharedName(string name)
+    {
+        var separator = name.IndexOf(" · ", StringComparison.Ordinal);
+        return name.StartsWith("Panels ", StringComparison.Ordinal) && separator >= 0 ? name[(separator + 3)..] : name;
+    }
+
     public static string LineName(Estimate estimate, EstimateLine line) => estimate.PanelCount > 1
-        ? $"{(line.PanelNumber == 0 ? "Shared" : $"Panel {line.PanelNumber}")} · {line.Name}" : line.Name;
+        ? line.PanelNumber == 0 ? $"Shared · {SharedName(line.Name)}" : $"Panel {line.PanelNumber} · {line.Name}" : line.Name;
 
     public static string Measurements(Estimate estimate)
     {

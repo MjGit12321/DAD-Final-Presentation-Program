@@ -54,10 +54,6 @@ public partial class QuotationsViewModel
         {
             var material = Workspace.Catalog.AllMaterials.FirstOrDefault(m => m.Id == row.MaterialId);
             var name = row.Code switch { "CURTAIN" => "Slats", "COVER" => "Cover slats", _ => material?.Name ?? row.Code };
-            if (prefix.Length > 0 && !row.IsExtra &&
-                (row.Code.StartsWith("CENTER-", StringComparison.Ordinal) || row.Code.StartsWith("FOOTBOLT-", StringComparison.Ordinal)) &&
-                int.TryParse(row.Code[(row.Code.LastIndexOf('-') + 1)..], out var join))
-                name = $"Panels {join}–{join + 1} · {name}";
             var unit = row.Code is "CURTAIN" or "COVER" ? "slats" : material?.Unit ?? "";
             yield return new SavedRecordMaterialInfo(prefix + name, $"{row.Quantity} {unit}".Trim());
         }
