@@ -160,8 +160,15 @@ public partial class EstimatesViewModel
         EstimateDraftData data;
         try
         {
-            data = estimate.DraftJson is { } json ? JsonSerializer.Deserialize<EstimateDraftData>(json)
-                ?? throw new BusinessRuleException("The saved draft is unavailable.") : DraftFromEstimate(estimate);
+            if (estimate.DraftJson is not { } json)
+                data = DraftFromEstimate(estimate);
+            else if (JsonSerializer.Deserialize<EstimateDraftData>(json) is
+                { Height: not null, Width: not null, Labor: not null, Expenses: not null, Markup: not null,
+                    SlatColor: not null, ExcludedCodes: not null, Rows: not null, Discount: not null, ChangeReason: not null } loaded &&
+                loaded.Rows.All(row => row is { Code: not null, Quantity: not null }))
+                data = loaded;
+            else
+                throw new BusinessRuleException("The saved draft could not be read.");
         }
         catch (JsonException)
         {

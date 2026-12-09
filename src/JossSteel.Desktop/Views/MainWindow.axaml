@@ -124,7 +124,7 @@
         </Border>
       </Grid>
     </Border>
-    <Grid Grid.Column="1" RowDefinitions="60,*">
+    <Grid Grid.Column="1" RowDefinitions="60,*,Auto">
       <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="24,0">
         <TextBlock Text="JOSS STEEL FABRICATION SERVICES" FontSize="23" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
       </Border>
@@ -291,7 +291,17 @@
         </Grid>
         </Grid>
       </Grid>
-
+      <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"
+              BorderThickness="0,1,0,0" Padding="24,8">
+        <TextBlock Text="{Binding Status}" Classes.operationError="{Binding StatusIsError}"
+                   TextWrapping="Wrap" AutomationProperties.Name="Operation feedback">
+          <TextBlock.Styles>
+            <Style Selector="TextBlock.operationError">
+              <Setter Property="Foreground" Value="{DynamicResource ErrorTextBrush}" />
+            </Style>
+          </TextBlock.Styles>
+        </TextBlock>
+      </Border>
     </Grid>
   </Grid>
 </Window>

@@ -24,6 +24,22 @@ public sealed class SqliteSteelStore(IDbContextFactory<SteelDb> factory) : IStee
         return await db.Projects.AsNoTracking().Include(p => p.Customer).OrderBy(p => p.Name).ToListAsync();
     }
 
+    public async Task<DashboardSummary> DashboardAsync()
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        var superseded = db.QuotationRevisions.Where(r => r.PreviousEstimateId.HasValue)
+            .Select(r => r.PreviousEstimateId!.Value);
+        var pending = await db.Estimates.CountAsync(e => !e.IsDraftHistory &&
+            (e.IsDraft || (!db.Quotations.Any(q => q.EstimateId == e.Id) && !superseded.Contains(e.Id))));
+        var recent = await (from quote in db.Quotations
+                            join estimate in db.Estimates on quote.EstimateId equals estimate.Id
+                            join project in db.Projects on estimate.ProjectId equals project.Id
+                            orderby quote.CreatedUtc descending, quote.Id descending
+                            select new DashboardQuote(project.Id, quote.Id, project.Customer.Name, project.Name,
+                                quote.CreatedUtc, quote.RevisionNumber, quote.Remarks)).Take(6).ToListAsync();
+        return new DashboardSummary(await db.Projects.CountAsync(), await db.Quotations.CountAsync(), pending, recent);
+    }
+
     public async Task<int> AddCustomerAsync(Customer customer)
     {
         await using var db = await factory.CreateDbContextAsync();
@@ -180,6 +196,7 @@ public sealed class SqliteSteelStore(IDbContextFactory<SteelDb> factory) : IStee
             quote.EstimateId = estimate.Id;
             quote.CurrentCents = finalTotal;
             quote.RevisionNumber++;
+            RequireFreshApproval(quote);
             db.QuotationRevisions.Add(new QuotationRevision { QuotationId = quote.Id, Number = quote.RevisionNumber,
                 PreviousCents = previousTotal, NewCents = finalTotal, Reason = reason, CreatedUtc = createdUtc,
                 Kind = "Edit", PreviousEstimateId = previousEstimateId, NewEstimateId = estimate.Id });
@@ -206,9 +223,11 @@ public sealed class SqliteSteelStore(IDbContextFactory<SteelDb> factory) : IStee
         await using var db = await factory.CreateDbContextAsync();
         await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
         var project = await db.Projects.FindAsync(projectId) ?? throw new BusinessRuleException("Select an existing project.");
-        var estimate = await db.Estimates.AsNoTracking().SingleOrDefaultAsync(
+        var estimate = await db.Estimates.AsNoTracking().Include(e => e.Lines).SingleOrDefaultAsync(
             e => e.Id == estimateId && e.ProjectId == projectId)
             ?? throw new BusinessRuleException("Select a saved estimate belonging to this project.");
+        if (estimate.Lines.Count == 0)
+            throw new BusinessRuleException("The saved estimate has no materials. Add materials and review it before quoting.");
         var quote = prepare(estimate);
         quote.RecordNumber = project.NextQuotationNumber++;
         quote.RecordName = RecordNames.Quotation(project.Name, quote.RecordNumber);
@@ -218,10 +237,11 @@ public sealed class SqliteSteelStore(IDbContextFactory<SteelDb> factory) : IStee
         return quote;
     }
 
-    public async Task SaveQuotationRemarksAsync(int quotationId, string expectedRemarks, string remarks)
+    public async Task SaveQuotationRemarksAsync(int quotationId, int expectedRevision, string expectedRemarks, string remarks)
     {
         await using var db = await factory.CreateDbContextAsync();
-        var updated = await db.Quotations.Where(q => q.Id == quotationId && q.Remarks == expectedRemarks)
+        var updated = await db.Quotations.Where(q => q.Id == quotationId && q.RevisionNumber == expectedRevision &&
+            q.Remarks == expectedRemarks)
             .ExecuteUpdateAsync(update => update.SetProperty(q => q.Remarks, remarks));
         if (updated == 0)
             throw new BusinessRuleException("The quotation or its remarks changed. Reopen Remarks from the dashboard and try again.");
@@ -237,9 +257,16 @@ public sealed class SqliteSteelStore(IDbContextFactory<SteelDb> factory) : IStee
 
         quote.CurrentCents = revision.NewCents;
         quote.RevisionNumber = revision.Number;
+        RequireFreshApproval(quote);
         await db.SaveChangesAsync();
         db.QuotationRevisions.Add(revision);
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
+    }
+
+    private static void RequireFreshApproval(Quotation quote)
+    {
+        if (quote.Remarks == QuotationStatuses.Approved)
+            quote.Remarks = QuotationStatuses.AwaitingFeedback;
     }
 }

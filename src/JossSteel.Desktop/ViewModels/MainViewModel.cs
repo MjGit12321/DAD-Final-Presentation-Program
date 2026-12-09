@@ -9,7 +9,8 @@ using Microsoft.EntityFrameworkCore;
 namespace JossSteel.Desktop.ViewModels;
 
 public sealed record DatabaseLocation(string Path, bool IsSample);
-public sealed record DashboardQuotation(int ProjectId, int QuotationId, string Number, string Customer, string Project, string Date, string Status, string Remarks)
+public sealed record DashboardQuotation(int ProjectId, int QuotationId, string Number, string Customer, string Project,
+    string Date, string Status, string Remarks, int RevisionNumber)
 {
     public string RemarksLabel => QuotationStatuses.Options.Contains(Remarks) ? Remarks : QuotationStatuses.AwaitingFeedback;
     public IReadOnlyList<string> StatusOptions => QuotationStatuses.Options;
@@ -52,6 +53,7 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty, NotifyPropertyChangedFor(nameof(DatabaseStatus))] private bool ready;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(DatabaseStatus))] private bool busy;
     [ObservableProperty] private string status = "Opening database…";
+    [ObservableProperty] private bool statusIsError;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsDashboard), nameof(IsNewQuotation), nameof(IsProjects), nameof(IsQuotations), nameof(IsMaterials), nameof(IsSettings), nameof(ShowProjectContext), nameof(SelectedNavigation))]
     private int activeTab;
@@ -79,7 +81,18 @@ public partial class MainViewModel : ObservableObject
     public bool HasRecentQuotations => RecentQuotations.Count > 0;
 
     [RelayCommand]
-    private void NewQuotation() => ActiveTab = Projects.SelectedProject is null ? 2 : 1;
+    private void NewQuotation()
+    {
+        if (Busy)
+            return;
+        if (Projects.SelectedProject is null)
+        {
+            ActiveTab = 2;
+            return;
+        }
+        Estimates.NewDraftCommand.Execute(null);
+        ActiveTab = 1;
+    }
 
     [RelayCommand]
     private void OpenSettings() => ActiveTab = 5;
@@ -89,7 +102,7 @@ public partial class MainViewModel : ObservableObject
         var saved = false;
         await RunAsync(async () =>
         {
-            await Service.SaveQuotationRemarksAsync(record.QuotationId, record.Remarks, status);
+            await Service.SaveQuotationRemarksAsync(record.QuotationId, record.RevisionNumber, record.Remarks, status);
             Status = $"Remarks saved for {record.Number}.";
             saved = true;
         });
@@ -117,28 +130,14 @@ public partial class MainViewModel : ObservableObject
 
     internal async Task RefreshDashboardAsync()
     {
-        var projects = await Service.ProjectsAsync();
-        var rows = new List<(DateTime Created, int Id, DashboardQuotation Row)>();
-        var pending = 0;
-        foreach (var project in projects)
-        {
-            var estimates = await Service.EstimatesAsync(project.Id);
-            var quotes = await Service.QuotationsAsync(project.Id);
-            var quotedEstimates = quotes.Select(q => q.EstimateId).ToHashSet();
-            var superseded = quotes.SelectMany(q => q.Revisions).Where(r => r.PreviousEstimateId.HasValue)
-                .Select(r => r.PreviousEstimateId!.Value).ToHashSet();
-            pending += estimates.Count(e => !e.IsDraftHistory &&
-                (e.IsDraft || (!quotedEstimates.Contains(e.Id) && !superseded.Contains(e.Id))));
-            rows.AddRange(quotes.Select(q => (q.CreatedUtc, q.Id, new DashboardQuotation(
-                project.Id, q.Id, $"Q-{q.CreatedUtc:yyyy}-{q.Id:D3}", project.Customer.Name, project.Name,
-                DateTime.SpecifyKind(q.CreatedUtc, DateTimeKind.Utc).ToLocalTime().ToString("MMM dd, yyyy"),
-                q.RevisionNumber > 0 ? "Revised" : "Saved", q.Remarks))));
-        }
-        TotalProjects = projects.Count;
-        TotalQuotations = rows.Count;
-        PendingEstimates = pending;
-        RecentQuotations = rows.OrderByDescending(r => r.Created).ThenByDescending(r => r.Id)
-            .Take(6).Select(r => r.Row).ToArray();
+        var summary = await Service.DashboardAsync();
+        TotalProjects = summary.Projects;
+        TotalQuotations = summary.Quotations;
+        PendingEstimates = summary.PendingEstimates;
+        RecentQuotations = summary.Recent.Select(q => new DashboardQuotation(
+            q.ProjectId, q.Id, $"Q-{q.CreatedUtc:yyyy}-{q.Id:D3}", q.Customer, q.Project,
+            DateTime.SpecifyKind(q.CreatedUtc, DateTimeKind.Utc).ToLocalTime().ToString("MMM dd, yyyy"),
+            q.RevisionNumber > 0 ? "Revised" : "Saved", q.Remarks, q.RevisionNumber)).ToArray();
     }
 
     [RelayCommand]
@@ -193,6 +192,7 @@ public partial class MainViewModel : ObservableObject
         if (Busy || (requireReady && !Ready))
             return;
         Busy = true;
+        StatusIsError = false;
         try
         {
             await work();
@@ -201,19 +201,23 @@ public partial class MainViewModel : ObservableObject
         }
         catch (BusinessRuleException ex)
         {
+            StatusIsError = true;
             Status = ex.Message;
         }
         catch (DbUpdateConcurrencyException)
         {
+            StatusIsError = true;
             Status = "Another operation changed the record. Reopen the project and preview again.";
         }
         catch (Exception ex) when (ex is SqliteException or DbUpdateException or IOException or UnauthorizedAccessException)
         {
+            StatusIsError = true;
             Status = Ready ? "Database operation failed. Reopen the project to check the saved records."
                 : "Cannot open the database. Check its path and write permissions, then retry.";
         }
         catch (Exception ex) when (!Ready && ex is ArgumentException or InvalidOperationException or NotSupportedException)
         {
+            StatusIsError = true;
             Status = "Cannot initialize the database. Check its path and configuration, then retry.";
         }
         finally

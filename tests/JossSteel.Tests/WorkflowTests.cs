@@ -1,8 +1,10 @@
 using JossSteel.Application;
+using JossSteel.Desktop.Export;
 using JossSteel.Desktop.ViewModels;
 using JossSteel.Domain;
 using JossSteel.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Xunit;
@@ -11,6 +13,7 @@ namespace JossSteel.Tests;
 
 public sealed class WorkflowTests : IAsyncLifetime
 {
+    private const long ExpectedEstimateCents = 965_800;
     private readonly string folder = Directory.CreateTempSubdirectory("joss-steel-tests-").FullName;
     private Factory factory = null!;
     private SteelService service = null!;
@@ -22,8 +25,13 @@ public sealed class WorkflowTests : IAsyncLifetime
         factory = new Factory(Path.Combine(folder, "test.sqlite"));
         service = CreateService(factory);
         await service.InitializeAsync();
-        foreach (var (id, price) in new (int, decimal)[] { (1, 100), (2, 50), (3, 80), (4, 200), (5, 75) })
-            await service.SetPriceAsync(id, price);
+        var catalog = await service.MaterialsAsync();
+        foreach (var (code, price) in new (string, decimal)[]
+        {
+            ("BOTTOM", 80), ("LOCK", 75), ("GUIDE-8FT", 250), ("SIDE-PLATE-13", 250),
+            ("BARREL-PIPE-S20", 650), ("BARS-SQUARE-05", 450), ("ROLLER", 150), ("SPRING-I", 450)
+        })
+            await service.SetPriceAsync(catalog.Single(m => m.Code == code).Id, price);
         var customer = await service.AddCustomerAsync("Synthetic customer");
         project = await service.AddProjectAsync(customer, "Roll-up door");
     }
@@ -44,21 +52,37 @@ public sealed class WorkflowTests : IAsyncLifetime
         var fresh = await db.Estimates.Include(e => e.Lines).SingleAsync();
         Assert.Equal(saved.Id, fresh.Id);
         Assert.Equal(project, fresh.ProjectId);
-        Assert.Equal(469_480, fresh.TotalCents);
-        Assert.Equal(42_680, fresh.MarkupCents);
-        // 2,000 / 62 rounds up to 33 slats; 33 x 3 m x PHP32 = PHP3,168.
-        // Other materials: 200 + 240 + 200 + 150; labor/expenses: 310.
-        // Subtotal 4,268 + 10% markup 426.80 = PHP4,694.80.
+        // A 2 m x 3 m opening uses 33 curtain slats, 8 cover slats, and two I springs
+        // with four wheels. Material costs are PHP 8,470; labor and expenses add PHP 310.
+        // PHP 8,780 plus 10% markup gives PHP 9,658.
+        Assert.Equal(ExpectedEstimateCents, fresh.TotalCents);
+        Assert.Equal(87_800, fresh.MarkupCents);
         Assert.Equal(33, fresh.SlatCount);
         Assert.Equal(0.4m, fresh.SlatThicknessMillimetres);
         Assert.Equal("Silver", fresh.SlatColor);
-        var slats = fresh.Lines.Single(l => l.MaterialId == slatId);
+        var slats = fresh.Lines.Single(l => l.Name.StartsWith("Slats — ", StringComparison.Ordinal));
         Assert.Equal(99m, slats.Quantity);
         Assert.Equal(316_800, slats.TotalCents);
-        Assert.Equal(3_200, slats.UnitPriceCents);
-        Assert.Equal(new[] { 4m, 3m, 1m, 2m }, fresh.Lines.Where(l => l.MaterialId != slatId).OrderBy(l => l.MaterialId).Select(l => l.Quantity));
-        Assert.Equal(new long[] { 20_000, 24_000, 20_000, 15_000 },
-            fresh.Lines.Where(l => l.MaterialId != slatId).OrderBy(l => l.MaterialId).Select(l => l.TotalCents));
+        var cover = fresh.Lines.Single(l => l.Name.StartsWith("Cover slats — ", StringComparison.Ordinal));
+        Assert.Equal(24m, cover.Quantity);
+        Assert.Equal(76_800, cover.TotalCents);
+        Assert.Equal(2, fresh.Lines.Count(l => l.MaterialId == slatId));
+        Assert.All(fresh.Lines.Where(l => l.MaterialId == slatId), l => Assert.Equal(3_200, l.UnitPriceCents));
+        var catalog = await service.MaterialsAsync();
+        var expected = new (string Code, decimal Quantity, long Cents)[]
+        {
+            ("GUIDE-8FT", 2, 50_000), ("BOTTOM", 9.8m, 78_400), ("SIDE-PLATE-13", 2, 50_000),
+            ("BARREL-PIPE-S20", 1, 65_000), ("BARS-SQUARE-05", 1, 45_000), ("ROLLER", 4, 60_000),
+            ("SPRING-I", 2, 90_000), ("LOCK", 2, 15_000)
+        };
+        Assert.Equal(expected.Length + 2, fresh.Lines.Count);
+        foreach (var (code, quantity, cents) in expected)
+        {
+            var materialId = catalog.Single(m => m.Code == code).Id;
+            var line = fresh.Lines.Single(l => l.MaterialId == materialId);
+            Assert.Equal(quantity, line.Quantity);
+            Assert.Equal(cents, line.TotalCents);
+        }
     }
 
     [Fact]
@@ -74,11 +98,30 @@ public sealed class WorkflowTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task EmptyTakeoffCannotBeReviewedOrQuoted()
+    {
+        var excluded = new ProvisionalSteelRules().StandardMaterials(2, 3).Select(r => r.Code).ToArray();
+        var empty = Input with { Extras = [], Labor = 0, Expenses = 0, MarkupPercent = 0, ExcludedMaterialCodes = excluded };
+        var rejection = await Assert.ThrowsAsync<BusinessRuleException>(() => service.PreviewEstimateAsync(empty));
+        Assert.Contains("at least one material", rejection.Message);
+        await using var db = factory.CreateDbContext();
+        Assert.Empty(await db.Estimates.ToListAsync());
+
+        // Also protect existing databases that already contain a finalized estimate without lines.
+        var legacy = new Estimate { ProjectId = project, HeightMetres = 2, WidthMetres = 3, CreatedUtc = DateTime.UtcNow };
+        db.Estimates.Add(legacy);
+        await db.SaveChangesAsync();
+        var rejectedQuote = await Assert.ThrowsAsync<BusinessRuleException>(() => service.CreateQuotationAsync(project, legacy.Id));
+        Assert.Contains("no materials", rejectedQuote.Message);
+        Assert.Empty(await db.Quotations.ToListAsync());
+    }
+
+    [Fact]
     public async Task QuoteInheritsSelectedEstimateAndLeavesOtherProjectUnchanged()
     {
         var saved = await SaveEstimate();
         var other = await service.AddProjectAsync((await service.CustomersAsync()).Single().Id, "Other project");
-        var otherInput = Input with { ProjectId = other, Width = 4 };
+        var otherInput = Input with { ProjectId = other, Width = 4, ManualSpringCode = "SPRING-I" };
         await service.SaveEstimateAsync(otherInput, await service.PreviewEstimateAsync(otherInput));
         var quote = await service.CreateQuotationAsync(project, saved.Id);
         await using var db = factory.CreateDbContext();
@@ -94,13 +137,13 @@ public sealed class WorkflowTests : IAsyncLifetime
     public async Task RevisionCommitsTheCurrentAmountAndHistoryTogether()
     {
         var quote = await CreateQuote();
-        Assert.Equal(459_480, service.PreviewDiscount(quote, 100, "Customer request"));
+        Assert.Equal(quote.CurrentCents - 10_000, service.PreviewDiscount(quote, 100, "Customer request"));
         await service.ReviseQuotationAsync(quote.Id, 0, 100, "Customer request");
         await using var db = factory.CreateDbContext();
         var fresh = await db.Quotations.Include(q => q.Revisions).SingleAsync();
         var revision = Assert.Single(fresh.Revisions);
-        Assert.Equal(469_480, fresh.OriginalCents);
-        Assert.Equal(459_480, fresh.CurrentCents);
+        Assert.Equal(quote.OriginalCents, fresh.OriginalCents);
+        Assert.Equal(quote.CurrentCents - 10_000, fresh.CurrentCents);
         Assert.Equal(1, revision.Number);
         Assert.Equal(fresh.OriginalCents, revision.PreviousCents);
         Assert.Equal(fresh.CurrentCents, revision.NewCents);
@@ -113,6 +156,7 @@ public sealed class WorkflowTests : IAsyncLifetime
     {
         var quote = await CreateQuote();
         await service.ReviseQuotationAsync(quote.Id, 0, 100, "First revision");
+        await service.SaveQuotationRemarksAsync(quote.Id, 1, "", QuotationStatuses.Approved);
         await using (var db = factory.CreateDbContext())
         {
             await db.Database.ExecuteSqlRawAsync("""
@@ -125,8 +169,9 @@ public sealed class WorkflowTests : IAsyncLifetime
         Assert.Contains("Simulated history write failure", failure.InnerException!.Message);
         await using var freshDb = factory.CreateDbContext();
         var fresh = await freshDb.Quotations.Include(q => q.Revisions).SingleAsync();
-        Assert.Equal(459_480, fresh.CurrentCents);
+        Assert.Equal(quote.CurrentCents - 10_000, fresh.CurrentCents);
         Assert.Equal(1, fresh.RevisionNumber);
+        Assert.Equal(QuotationStatuses.Approved, fresh.Remarks);
         Assert.Equal("First revision", Assert.Single(fresh.Revisions).Reason);
     }
 
@@ -151,7 +196,7 @@ public sealed class WorkflowTests : IAsyncLifetime
         var fresh = Assert.Single(await reopened.QuotationsAsync(project));
         Assert.Equal(quote.EstimateId, Assert.Single(await reopened.EstimatesAsync(project)).Id);
         Assert.Equal(quote.EstimateId, fresh.EstimateId);
-        Assert.Equal(459_480, fresh.CurrentCents);
+        Assert.Equal(quote.CurrentCents - 10_000, fresh.CurrentCents);
         Assert.Equal("Persist me", Assert.Single(fresh.Revisions).Reason);
     }
 
@@ -227,6 +272,8 @@ public sealed class WorkflowTests : IAsyncLifetime
         await service.ReviseQuotationAsync(first.Id, 0, 50, "External revision");
         await workspace.ReloadCommand.ExecuteAsync(null);
         Assert.Equal(first.Id, quotes.SelectedQuotation?.Value.Id);
+        Assert.True(quotes.SelectedRecord?.IsCurrent);
+        Assert.Equal(1, quotes.SelectedRecord?.Version);
         Assert.Equal("100", quotes.Discount);
         Assert.Empty(quotes.DiscountPreview);
 
@@ -270,7 +317,9 @@ public sealed class WorkflowTests : IAsyncLifetime
         Assert.Equal(estimate.TotalCents - 75_000, quote.CurrentCents);
         Assert.Equal(new[] { 1, 2 }, quote.Revisions.Select(r => r.Number));
         Assert.Equal(123_400, (await sampleService.MaterialsAsync()).Single(m => m.Id == slatId).UnitPriceCents);
-        Assert.Equal(3_200, estimate.Lines.Single(l => l.MaterialId == slatId).UnitPriceCents);
+        var slatLines = estimate.Lines.Where(l => l.MaterialId == slatId).ToArray();
+        Assert.Equal(2, slatLines.Length);
+        Assert.All(slatLines, l => Assert.Equal(3_200, l.UnitPriceCents));
         Assert.Single(await service.ProjectsAsync());
         Assert.Empty(await service.EstimatesAsync(project));
     }
@@ -296,7 +345,7 @@ public sealed class WorkflowTests : IAsyncLifetime
         await Assert.ThrowsAsync<BusinessRuleException>(() =>
             service.ReviseQuotationAsync(quote.Id, 0, 100, "Stale preview"));
         var fresh = Assert.Single(await service.QuotationsAsync(project));
-        Assert.Equal(459_480, fresh.CurrentCents);
+        Assert.Equal(quote.CurrentCents - 10_000, fresh.CurrentCents);
         Assert.Single(fresh.Revisions);
     }
 
@@ -338,6 +387,35 @@ public sealed class WorkflowTests : IAsyncLifetime
         Assert.True(workspace.IsNewQuotation);
     }
 
+    [Fact]
+    public async Task DashboardNewQuotationStartsFreshWithoutRevisingAnExistingQuote()
+    {
+        var existing = await CreateQuote();
+        var workspace = await OpenWorkspace();
+        await workspace.Quotations.OpenSelectedRecordCommand.ExecuteAsync(null);
+        Assert.Contains("Editing quotation", workspace.Estimates.WorkflowStatus);
+        Assert.Equal("2", workspace.Estimates.Height);
+
+        workspace.ActiveTab = 0;
+        workspace.NewQuotationCommand.Execute(null);
+        Assert.True(workspace.IsNewQuotation);
+        Assert.Empty(workspace.Estimates.Height);
+        Assert.Empty(workspace.Estimates.Width);
+        Assert.Equal("New quotation", workspace.Estimates.WorkflowStatus);
+        workspace.Estimates.Height = "2";
+        workspace.Estimates.Width = "3";
+        await workspace.Estimates.ReviewQuotationCommand.ExecuteAsync(null);
+        Assert.True(workspace.Estimates.CanFinalize, workspace.Status);
+        await workspace.Estimates.FinalizeQuotationCommand.ExecuteAsync(null);
+
+        var quotes = await service.QuotationsAsync(project);
+        Assert.Equal(2, quotes.Count);
+        var unchanged = quotes.Single(q => q.Id == existing.Id);
+        Assert.Equal(existing.EstimateId, unchanged.EstimateId);
+        Assert.Equal(existing.CurrentCents, unchanged.CurrentCents);
+        Assert.Empty(unchanged.Revisions);
+    }
+
     [Theory]
     [InlineData(0.4, "Silver", 3200)]
     [InlineData(0.4, "Blue", 3300)]
@@ -355,12 +433,15 @@ public sealed class WorkflowTests : IAsyncLifetime
         Assert.Equal((decimal)thickness, fresh.SlatThicknessMillimetres);
         Assert.Equal(color, fresh.SlatColor);
         Assert.Equal(color != "Silver", fresh.SlatsColored);
-        var slats = fresh.Lines.Single(l => l.Name.StartsWith("Slat "));
+        var slats = fresh.Lines.Single(l => l.Name.StartsWith("Slats — ", StringComparison.Ordinal));
+        var cover = fresh.Lines.Single(l => l.Name.StartsWith("Cover slats — ", StringComparison.Ordinal));
         Assert.Equal(117m, slats.Quantity);
         Assert.Equal("m", slats.Unit);
         Assert.Equal(price, slats.UnitPriceCents);
         Assert.Equal(117 * price, slats.TotalCents);
         Assert.Contains(color, slats.Name);
+        Assert.Equal(24m, cover.Quantity);
+        Assert.Equal(24 * price, cover.TotalCents);
     }
 
     [Theory]
@@ -456,6 +537,172 @@ public sealed class WorkflowTests : IAsyncLifetime
         return workspace;
     }
 
+    [Fact]
+    public async Task RevisedPriceRequiresFreshApproval()
+    {
+        var quote = await CreateQuote();
+        await service.SaveQuotationRemarksAsync(quote.Id, 0, "", QuotationStatuses.Approved);
+        await service.ReviseQuotationAsync(quote.Id, 0, 100, "Customer discount");
+        var revised = Assert.Single(await service.QuotationsAsync(project));
+        Assert.Equal(QuotationStatuses.AwaitingFeedback, revised.Remarks);
+        Assert.Equal(quote.CurrentCents - 10_000, revised.CurrentCents);
+        Assert.Single(revised.Revisions);
+    }
+
+    [Fact]
+    public async Task StaleDashboardStatusUpdateCannotApproveARevisedQuote()
+    {
+        var quote = await CreateQuote();
+        await service.ReviseQuotationAsync(quote.Id, 0, 100, "Later revision");
+        await Assert.ThrowsAsync<BusinessRuleException>(() =>
+            service.SaveQuotationRemarksAsync(quote.Id, 0, "", QuotationStatuses.Approved));
+        var current = Assert.Single(await service.QuotationsAsync(project));
+        Assert.NotEqual(QuotationStatuses.Approved, current.Remarks);
+        await service.SaveQuotationRemarksAsync(quote.Id, 1, current.Remarks, QuotationStatuses.Approved);
+        Assert.Equal(QuotationStatuses.Approved, Assert.Single(await service.QuotationsAsync(project)).Remarks);
+    }
+
+    [Fact]
+    public async Task EditingApprovedQuotationRequestsFreshApprovalAndKeepsHistory()
+    {
+        var quote = await CreateQuote();
+        await service.SaveQuotationRemarksAsync(quote.Id, 0, "", QuotationStatuses.Approved);
+        var workspace = await OpenWorkspace();
+        await workspace.Quotations.OpenSelectedRecordCommand.ExecuteAsync(null);
+        workspace.Estimates.Labor = "310";
+        workspace.Estimates.ChangeReason = "Updated labor";
+        await workspace.Estimates.ReviewQuotationCommand.ExecuteAsync(null);
+        Assert.True(workspace.Estimates.CanFinalize, workspace.Status);
+        await workspace.Estimates.FinalizeQuotationCommand.ExecuteAsync(null);
+        var revised = Assert.Single(await service.QuotationsAsync(project));
+        Assert.Equal(QuotationStatuses.AwaitingFeedback, revised.Remarks);
+        Assert.NotEqual(quote.EstimateId, revised.EstimateId);
+        var revision = Assert.Single(revised.Revisions);
+        Assert.Equal("Edit", revision.Kind);
+        Assert.Equal(quote.EstimateId, revision.PreviousEstimateId);
+        Assert.Equal(revised.EstimateId, revision.NewEstimateId);
+        Assert.Equal(0, (await service.DashboardAsync()).PendingEstimates);
+    }
+
+    [Fact]
+    public async Task DashboardQueryCountStaysBoundedWithMoreProjects()
+    {
+        var customer = Assert.Single(await service.CustomersAsync());
+        for (var index = 0; index < 50; index++)
+            await service.AddProjectAsync(customer.Id, $"QA project {index}");
+        var commands = new ReadCounter();
+        var instrumented = CreateService(new Factory(Path.Combine(folder, "test.sqlite"), commands));
+        var totals = await instrumented.DashboardAsync();
+        Assert.Equal(51, totals.Projects);
+        Assert.Equal(0, totals.Quotations);
+        Assert.Empty(totals.Recent);
+        Assert.Equal(4, commands.Reads);
+    }
+
+    [Fact]
+    public async Task FailedQuotationEditKeepsTheApprovedQuoteAndDoesNotAddAnEstimate()
+    {
+        var original = await CreateQuote();
+        await service.SaveQuotationRemarksAsync(original.Id, 0, "", QuotationStatuses.Approved);
+        var workspace = await OpenWorkspace();
+        await workspace.Quotations.OpenSelectedRecordCommand.ExecuteAsync(null);
+        workspace.Estimates.ChangeReason = "QA changed costs";
+        workspace.Estimates.Labor = "325";
+        await workspace.Estimates.ReviewQuotationCommand.ExecuteAsync(null);
+        Assert.True(workspace.Estimates.CanFinalize, workspace.Status);
+        await using (var db = factory.CreateDbContext())
+            await db.Database.ExecuteSqlRawAsync("""
+                CREATE TRIGGER RejectEditedRevision BEFORE INSERT ON QuotationRevisions
+                BEGIN SELECT RAISE(ABORT, 'Simulated inability to save edit history'); END;
+                """);
+        await workspace.Estimates.FinalizeQuotationCommand.ExecuteAsync(null);
+        Assert.True(workspace.StatusIsError);
+        Assert.True(workspace.Estimates.CanFinalize);
+        var fresh = Assert.Single(await service.QuotationsAsync(project));
+        Assert.Equal(original.EstimateId, fresh.EstimateId);
+        Assert.Equal(original.CurrentCents, fresh.CurrentCents);
+        Assert.Equal(QuotationStatuses.Approved, fresh.Remarks);
+        Assert.Empty(fresh.Revisions);
+        Assert.Equal(original.EstimateId, Assert.Single(await service.EstimatesAsync(project)).Id);
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("{\"Rows\":null,\"ExcludedCodes\":null}")]
+    [InlineData("{\"Rows\":[null],\"ExcludedCodes\":[]}")]
+    public async Task IncompleteSavedDraftShowsAnErrorRatherThanCrashing(string json)
+    {
+        var store = new SqliteSteelStore(factory);
+        var draft = await store.SaveDraftAsync(project, null, 0, json, DateTime.UtcNow);
+        var workspace = await OpenWorkspace();
+        Assert.Equal(draft.Id, workspace.Quotations.SelectedRecord?.Estimate?.Id);
+        await workspace.Quotations.OpenSelectedRecordCommand.ExecuteAsync(null);
+        Assert.Contains("saved draft could not be read", workspace.Status);
+        Assert.True(workspace.StatusIsError);
+        Assert.Equal(draft.Id, Assert.Single(await service.EstimatesAsync(project)).Id);
+    }
+
+    [Fact]
+    public async Task DuplicateCatalogEntryDoesNotAllocateAnotherMaterial()
+    {
+        var first = await service.AddMaterialInCategoryAsync("QA Parts", "Latch", "pc", 100);
+        await Assert.ThrowsAsync<BusinessRuleException>(() =>
+            service.AddMaterialInCategoryAsync("qa parts", " latch ", "PC", 130));
+        var entry = Assert.Single(await service.MaterialsAsync(), m => m.CategoryCode == "QA-PARTS");
+        Assert.Equal(first, entry.Id);
+        Assert.Equal("QA-PARTS-001", entry.Code);
+        Assert.Equal(10_000, entry.UnitPriceCents);
+    }
+
+    [Fact]
+    public async Task MissingAndOutOfRangeInputsAreRejectedBeforeWrites()
+    {
+        await Assert.ThrowsAsync<BusinessRuleException>(() => service.AddCustomerAsync(" "));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => service.AddCustomerAsync("Name", "++()"));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => service.AddProjectAsync(project, "Name", new string('x', 251)));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => service.AddProjectAsync(int.MaxValue, "Name"));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => service.SetPriceAsync(1, -1));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => service.SetPriceAsync(1, 1.001m));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => service.PreviewEstimateAsync(Input with { MarkupPercent = 100.01m }));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => service.PreviewEstimateAsync(Input with { Height = 2.0001m }));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => service.PreviewEstimateAsync(Input with { Extras = [new ExtraMaterial(int.MaxValue, 1)] }));
+        Assert.Single(await service.CustomersAsync());
+        Assert.Single(await service.ProjectsAsync());
+        Assert.Empty(await service.EstimatesAsync(project));
+    }
+
+    [Fact]
+    public async Task UnavailableDatabaseCanBeRetriedAfterThePathIsRepaired()
+    {
+        var path = Path.Combine(folder, "blocked.sqlite");
+        Directory.CreateDirectory(path);
+        var blockedFactory = new Factory(path);
+        var rules = new ProvisionalSteelRules();
+        var workspace = new MainViewModel(CreateService(blockedFactory), new DatabaseLocation(path, false),
+            new SampleWorkspace(blockedFactory, new EstimateCalculator(rules), rules, TimeProvider.System));
+        await workspace.ReloadCommand.ExecuteAsync(null);
+        Assert.False(workspace.Ready);
+        Assert.False(workspace.Busy);
+        Assert.True(workspace.StatusIsError);
+        Assert.Contains("Cannot open the database", workspace.Status);
+        Directory.Delete(path);
+        await workspace.ReloadCommand.ExecuteAsync(null);
+        Assert.True(workspace.Ready, workspace.Status);
+        Assert.False(workspace.StatusIsError);
+    }
+
+    [Fact]
+    public void QuotationProducesPdfAndPngPreviewWithLongFields()
+    {
+        var doc = new CustomerQuotationDocument("Q-2026-001", "Dec 9, 2026", 1, new string('X', 120),
+            "+63 900 000 0000", "sample@example.test", "QA project", "3 m wide × 2 m high",
+            [new("Slats — 0.4 mm", "99 m")], 123_456, "Dec 16, 2026", "QA quotation",
+            new string('A', 250), "Test company");
+        var rendered = CustomerQuotationPdf.RenderWithPreview(doc);
+        Assert.StartsWith("%PDF-", System.Text.Encoding.ASCII.GetString(rendered.PdfBytes, 0, 5));
+        Assert.Equal(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }, Assert.Single(rendered.PreviewPages)[..8]);
+    }
+
     private async Task<Quotation> CreateQuote()
     {
         var estimate = await SaveEstimate();
@@ -471,9 +718,28 @@ public sealed class WorkflowTests : IAsyncLifetime
         return new SteelService(new SqliteSteelStore(dbFactory), new EstimateCalculator(rules), rules, TimeProvider.System);
     }
 
-    private sealed class Factory(string path) : IDbContextFactory<SteelDb>
+    private sealed class Factory(string path, DbCommandInterceptor? interceptor = null) : IDbContextFactory<SteelDb>
     {
-        public SteelDb CreateDbContext() => new(new DbContextOptionsBuilder<SteelDb>()
-            .UseSqlite(SteelDb.ConnectionString(path) + ";Pooling=False").Options);
+        public SteelDb CreateDbContext()
+        {
+            var options = new DbContextOptionsBuilder<SteelDb>()
+                .UseSqlite(SteelDb.ConnectionString(path) + ";Pooling=False");
+            if (interceptor is not null)
+                options.AddInterceptors(interceptor);
+            return new SteelDb(options.Options);
+        }
+    }
+
+    private sealed class ReadCounter : DbCommandInterceptor
+    {
+        public int Reads { get; private set; }
+
+        public override ValueTask<InterceptionResult<System.Data.Common.DbDataReader>> ReaderExecutingAsync(
+            System.Data.Common.DbCommand command, CommandEventData eventData,
+            InterceptionResult<System.Data.Common.DbDataReader> result, CancellationToken cancellationToken = default)
+        {
+            Reads++;
+            return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
+        }
     }
 }

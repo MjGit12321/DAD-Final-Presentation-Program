@@ -111,7 +111,9 @@ public partial class QuotationsViewModel
             ? SavedRecords.FirstOrDefault(r => r.Snapshot?.Id == preferredQuotationId && r.IsCurrent)
             : Source.SelectedEstimate?.Value is { IsDraft: true, IsDraftHistory: false } draft
                 ? SavedRecords.FirstOrDefault(r => r.Key == $"D-{draft.Id}")
-                : SavedRecords.FirstOrDefault(r => r.Key == previous?.Key);
+                : previous is { IsCurrent: true, Snapshot.Id: var id }
+                    ? SavedRecords.FirstOrDefault(r => r.IsCurrent && r.Snapshot?.Id == id)
+                    : SavedRecords.FirstOrDefault(r => r.Key == previous?.Key);
         if (preferred is not null && !FilteredRecords.Contains(preferred))
         {
             RecordSearch = "";

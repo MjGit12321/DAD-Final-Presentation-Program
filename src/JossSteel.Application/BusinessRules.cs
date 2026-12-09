@@ -206,6 +206,9 @@ public sealed class EstimateCalculator(ISteelRules rules)
         foreach (var item in input.Extras)
             lines.Add(CreateLine(catalog.SingleOrDefault(m => m.Id == item.MaterialId), item.Quantity, true));
 
+        if (lines.Count == 0)
+            throw new BusinessRuleException("Include at least one material before reviewing this estimate.");
+
         var subtotal = lines.Sum(l => l.TotalCents) + labor + expenses;
         var markup = rules.Markup(subtotal, input.MarkupPercent);
         return new Estimate
