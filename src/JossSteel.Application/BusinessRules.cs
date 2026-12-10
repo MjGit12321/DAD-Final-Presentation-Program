@@ -84,7 +84,7 @@ public static class BarrelAssembly
 
 public sealed class ProvisionalSteelRules : ISteelRules
 {
-    public string Version => "Roll-up v12; panel cut pieces; shared six-metre stock; 30 mm curtain clearance; material-only markup; workshop spring matrix";
+    public string Version => "Roll-up v13; manual spring overrides; panel cut pieces; shared six-metre stock; 30 mm curtain clearance; material-only markup; workshop spring matrix";
 
     public IReadOnlyList<MaterialRequirement> StandardMaterials(decimal height, decimal width)
     {

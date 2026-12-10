@@ -37,9 +37,29 @@ public partial class EstimatesViewModel(MainViewModel workspace, bool isPanelChi
             catch (BusinessRuleException) { return null; }
         }
     }
-    private SpringSelection? CurrentSpring => AutomaticSpring ?? (SelectedManualSpring is { } specification && SelectedSpringCount is 1 or 2
-        ? new SpringSelection(specification, SelectedSpringCount) : null);
-    public bool NeedsManualSpringSelection => HasTakeoffRows && AutomaticSpring is null;
+    private SpringSelection? CurrentSpring => SelectedManualSpring is { } specification && SelectedSpringCount is 1 or 2
+        ? new SpringSelection(specification, SelectedSpringCount) : AutomaticSpring;
+    public bool HasSpringControls => HasTakeoffRows;
+    public SpringSpecification? SpringChoice
+    {
+        get => CurrentSpring?.Specification;
+        set
+        {
+            if (value is null) return;
+            if (SelectedManualSpring is null) SelectedSpringCount = CurrentSpring?.Count ?? SelectedSpringCount;
+            SelectedManualSpring = value;
+        }
+    }
+    public int SpringQuantity
+    {
+        get => CurrentSpring?.Count ?? SelectedSpringCount;
+        set
+        {
+            var specification = CurrentSpring?.Specification;
+            SelectedSpringCount = value;
+            SelectedManualSpring = specification;
+        }
+    }
     public string SpringSummary => CurrentSpring is { } spring
         ? $"{spring.Specification.Name} · {spring.Count} {(spring.Count == 1 ? "spring" : "springs")} · {spring.WheelCount} wheels"
         : "No matrix entry. Select springs manually.";
@@ -226,7 +246,9 @@ public partial class EstimatesViewModel(MainViewModel workspace, bool isPanelChi
             rows.Add(new TakeoffRow(this, extraKeys[i], material, quantity, i, cutLengthMetres: item.CutLengthMetres));
         }
         TakeoffRows = rows;
-        OnPropertyChanged(nameof(NeedsManualSpringSelection));
+        OnPropertyChanged(nameof(HasSpringControls));
+        OnPropertyChanged(nameof(SpringChoice));
+        OnPropertyChanged(nameof(SpringQuantity));
         OnPropertyChanged(nameof(SpringSummary));
         RefreshDraftPreview();
     }
@@ -417,7 +439,9 @@ public partial class EstimatesViewModel(MainViewModel workspace, bool isPanelChi
         extraKeys.Clear();
         ExtraDescriptions.Clear();
         TakeoffRows = [];
-        OnPropertyChanged(nameof(NeedsManualSpringSelection));
+        OnPropertyChanged(nameof(HasSpringControls));
+        OnPropertyChanged(nameof(SpringChoice));
+        OnPropertyChanged(nameof(SpringQuantity));
         OnPropertyChanged(nameof(SpringSummary));
         InvalidateEstimate();
         TakeoffFeedback = "Enter height and width.";
@@ -470,7 +494,7 @@ public partial class EstimatesViewModel(MainViewModel workspace, bool isPanelChi
             MainViewModel.Number(Labor, "Labor"), MainViewModel.Number(Expenses, "Other expenses"), MainViewModel.Number(Markup, "Markup"),
             extras.ToArray(), SelectedSlatThickness, SelectedSlatColor, quantities, slatCount, coverSlatCount,
             SelectedSidePlateInches, CurrentSpring?.Count ?? SelectedSpringCount, EffectivePanelExclusions(),
-            AutomaticSpring is null ? SelectedManualSpring?.Code : null, GuideHeight: ProjectGuideHeight);
+            SelectedManualSpring?.Code, GuideHeight: ProjectGuideHeight);
     }
 
     private static string Summary(Estimate e) =>

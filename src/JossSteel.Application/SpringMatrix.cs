@@ -56,11 +56,14 @@ public static class SpringMatrix
 
     public static SpringSelection Resolve(decimal height, decimal width, string? manualCode, int manualCount)
     {
-        if (Lookup(height, width) is { } automatic)
-            return automatic;
-        var specification = Specifications.SingleOrDefault(s => s.Code == manualCode)
+        if (!string.IsNullOrWhiteSpace(manualCode))
+        {
+            var specification = Specifications.SingleOrDefault(s => s.Code == manualCode)
+                ?? throw new BusinessRuleException("Select a valid spring specification.");
+            _ = BarrelAssembly.WheelCount(manualCount);
+            return new SpringSelection(specification, manualCount);
+        }
+        return Lookup(height, width)
             ?? throw new BusinessRuleException("No spring matrix entry for these dimensions. Select a spring specification and quantity manually.");
-        _ = BarrelAssembly.WheelCount(manualCount);
-        return new SpringSelection(specification, manualCount);
     }
 }
