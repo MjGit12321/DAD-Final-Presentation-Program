@@ -294,12 +294,12 @@
               <StackPanel Spacing="10">
                 <TextBlock Text="Barrel assembly" Classes="categoryTitle" />
                 <TextBlock Text="{Binding SpringSummary}" Classes="formHint" TextWrapping="Wrap" />
-                <Grid ColumnDefinitions="*,100" IsVisible="{Binding NeedsManualSpringSelection}">
-                  <ComboBox ItemsSource="{Binding SpringSpecifications}" SelectedItem="{Binding SelectedManualSpring}" PlaceholderText="Select spring specification"
+                <Grid ColumnDefinitions="*,100" IsVisible="{Binding HasSpringControls}">
+                  <ComboBox ItemsSource="{Binding SpringSpecifications}" SelectedItem="{Binding SpringChoice, Mode=TwoWay}" PlaceholderText="Select spring specification"
                             HorizontalAlignment="Stretch" Margin="0,0,12,0" AutomationProperties.Name="Panel spring specification">
                     <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="SemiBold" /></DataTemplate></ComboBox.ItemTemplate>
                   </ComboBox>
-                  <ComboBox Grid.Column="1" ItemsSource="{Binding SpringOptions}" SelectedItem="{Binding SelectedSpringCount}" HorizontalAlignment="Stretch" AutomationProperties.Name="Panel spring count" />
+                  <ComboBox Grid.Column="1" ItemsSource="{Binding SpringOptions}" SelectedItem="{Binding SpringQuantity, Mode=TwoWay}" HorizontalAlignment="Stretch" AutomationProperties.Name="Panel spring count" />
                 </Grid>
               </StackPanel>
             </Border>
@@ -476,13 +476,13 @@
               <StackPanel Spacing="10">
                 <TextBlock Text="Barrel assembly" Classes="categoryTitle" />
                 <TextBlock Text="{Binding SpringSummary}" Classes="formHint" TextWrapping="Wrap" IsVisible="{Binding HasTakeoffRows}" />
-                <Grid ColumnDefinitions="*,100" IsVisible="{Binding NeedsManualSpringSelection}">
-                  <ComboBox ItemsSource="{Binding SpringSpecifications}" SelectedItem="{Binding SelectedManualSpring}"
+                <Grid ColumnDefinitions="*,100" IsVisible="{Binding HasSpringControls}">
+                  <ComboBox ItemsSource="{Binding SpringSpecifications}" SelectedItem="{Binding SpringChoice, Mode=TwoWay}"
                             PlaceholderText="Select spring specification" AutomationProperties.Name="Manual spring specification"
                             HorizontalAlignment="Stretch" Margin="0,0,12,0">
                     <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="SemiBold" /></DataTemplate></ComboBox.ItemTemplate>
                   </ComboBox>
-                  <ComboBox Grid.Column="1" ItemsSource="{Binding SpringOptions}" SelectedItem="{Binding SelectedSpringCount}"
+                  <ComboBox Grid.Column="1" ItemsSource="{Binding SpringOptions}" SelectedItem="{Binding SpringQuantity, Mode=TwoWay}"
                             AutomationProperties.Name="Manual spring count" HorizontalAlignment="Stretch" />
                 </Grid>
               </StackPanel>

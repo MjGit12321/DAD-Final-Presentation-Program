@@ -32,7 +32,7 @@ public sealed class WorkflowTests : IAsyncLifetime
             ("BARREL-PIPE-S20", 650), ("BARS-SQUARE-05", 450), ("ROLLER", 150), ("SPRING-I", 450)
         })
             await service.SetPriceAsync(catalog.Single(m => m.Code == code).Id, price);
-        var customer = await service.AddCustomerAsync("Synthetic customer");
+        var customer = await service.AddCustomerAsync("Synthetic customer", "09123456789");
         project = await service.AddProjectAsync(customer, "Roll-up door");
     }
 
@@ -471,7 +471,7 @@ public sealed class WorkflowTests : IAsyncLifetime
         var customer = (await reopened.CustomersAsync()).Single(c => c.Id == id);
         Assert.Equal("+63 912 345 6789", customer.PhoneNumber);
         Assert.Equal("customer@example.com", customer.Email);
-        await Assert.ThrowsAsync<BusinessRuleException>(() => service.AddCustomerAsync("Rejected", "", "invalid email"));
+        await Assert.ThrowsAsync<BusinessRuleException>(() => service.AddCustomerAsync("Rejected", "09123456789", "invalid email"));
         Assert.DoesNotContain(await service.CustomersAsync(), c => c.Name == "Rejected");
     }
 

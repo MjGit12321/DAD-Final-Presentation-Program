@@ -24,7 +24,7 @@
                      Foreground="{DynamicResource ErrorTextBrush}" FontSize="13" TextWrapping="Wrap" FontWeight="SemiBold" />
         </StackPanel>
         <StackPanel Spacing="6">
-          <TextBlock Text="Phone (optional)" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" />
+          <TextBlock Text="Phone *" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" />
           <TextBox x:Name="CustomerPhoneInput" validation:InputValidation.Rule="Phone"
                    Text="{Binding CustomerPhoneNumber, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Enter phone number"
                    MaxLength="40" MinHeight="40" FontSize="13" AutomationProperties.Name="Customer phone number" />

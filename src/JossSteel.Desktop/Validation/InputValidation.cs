@@ -92,7 +92,7 @@ public sealed class InputValidation : AvaloniaObject
         showRequired |= input.GetValue(TouchedProperty);
         var rule = GetRule(input);
         var text = (input.Text ?? "").Trim();
-        var error = rule.Length == 0 || (text.Length == 0 && (!showRequired || rule is "Phone" or "Email"))
+        var error = rule.Length == 0 || (text.Length == 0 && (!showRequired || rule is "Email"))
             ? null : Check(rule, text, input.DataContext);
         if (input.Tag is not InputValidationState state)
         {

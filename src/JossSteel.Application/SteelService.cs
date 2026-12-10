@@ -34,7 +34,7 @@ public sealed class SteelService(ISteelStore store, EstimateCalculator calculato
 
     private static Customer ValidateCustomer(string name, string phoneNumber, string email)
     {
-        phoneNumber = phoneNumber.Trim();
+        phoneNumber = Required(phoneNumber, "Phone number", 40);
         email = email.Trim();
         if (phoneNumber.Length > 40 || (phoneNumber.Length > 0 &&
             (!phoneNumber.Any(char.IsDigit) || phoneNumber.Any(c => !char.IsDigit(c) && c is not ('+' or '-' or ' ' or '(' or ')')))))

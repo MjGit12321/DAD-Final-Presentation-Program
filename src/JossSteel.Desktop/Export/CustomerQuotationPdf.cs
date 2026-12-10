@@ -100,7 +100,7 @@ public static class CustomerQuotationPdf
         }
         void TableHeader()
         {
-            var projectHeading = $"{quotation.Project.Trim().ToUpperInvariant()} - Manual roll up door";
+            const string projectHeading = "Manual roll up door";
             var headingLines = Wrap(projectHeading, bold, right - margin - 20).ToArray();
             var headingHeight = Math.Max(26, headingLines.Length * 14 + 12);
             Box(margin, y, right - margin, headingHeight);
@@ -153,14 +153,15 @@ public static class CustomerQuotationPdf
             var centerY = y + itemHeight / 2 + 4;
             Center("1", columns[0], columns[1] - columns[0], centerY, body, ink);
             Center("SET", columns[1], columns[2] - columns[1], centerY, body, ink);
-            var panelY = y + 21;
+            var panelTop = y + (itemHeight - (panelBlocks.Sum(block => block.Height) - 12)) / 2;
             foreach (var block in panelBlocks)
             {
+                var panelCenterY = panelTop + (block.Height - 12) / 2 + 4;
                 for (var i = 0; i < block.Description.Length; i++)
-                    Draw(block.Description[i], columns[2] + 10, panelY + i * 14, body, ink);
+                    Draw(block.Description[i], columns[2] + 10, panelCenterY - (block.Description.Length - 1) * 7 + i * 14, body, ink);
                 for (var i = 0; i < block.Prices.Length; i++)
-                    Center(block.Prices[i], columns[3], columns[4] - columns[3], panelY + i * 15, bold, ink);
-                panelY += block.Height;
+                    Center(block.Prices[i], columns[3], columns[4] - columns[3], panelCenterY - (block.Prices.Length - 1) * 7.5f + i * 15, bold, ink);
+                panelTop += block.Height;
             }
             for (var i = 0; i < amountLines.Length; i++)
                 Center(amountLines[i], columns[4], columns[5] - columns[4], centerY - (amountLines.Length - 1) * 7.5f + i * 15, bold, ink);
