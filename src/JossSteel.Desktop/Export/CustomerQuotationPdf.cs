@@ -4,7 +4,7 @@ using SkiaSharp;
 namespace JossSteel.Desktop.Export;
 
 // Only customer-facing fields belong here. Internal prices and markup never enter the renderer.
-public sealed record CustomerQuotationMaterial(string Description, string Quantity);
+public sealed record CustomerQuotationMaterial(string Description, string Quantity, long? PriceCents = null);
 public sealed record CustomerQuotationDocument(string Number, string Date, int Revision, string Customer,
     string PhoneNumber, string Email, string Project, string Dimensions,
     IReadOnlyList<CustomerQuotationMaterial> Materials, long TotalCents, string ValidUntil, string RecordName, string Address = "", string Company = "");
@@ -120,41 +120,50 @@ public static class CustomerQuotationPdf
         {
             BeginLayout();
             InfoRow("NAME", quotation.Customer, "DATE", quotation.Date);
-            InfoRow("CONTACT", quotation.PhoneNumber, "PROJECT", quotation.Project);
+            var contact = string.Join(" / ", new[] { quotation.PhoneNumber, quotation.Email }
+                .Where(value => !string.IsNullOrWhiteSpace(value)).Select(value => value.Trim()));
+            InfoRow("CONTACT", contact, "PROJECT", quotation.Project);
             InfoRow("ADDRESS", quotation.Address, "VALID UNTIL", quotation.ValidUntil);
             InfoRow("COMPANY", quotation.Company, "CONTROL NO.", quotation.Number);
-            if (!string.IsNullOrWhiteSpace(quotation.Email)) InfoRow("EMAIL", quotation.Email, "", "");
             y += 14;
 
             // Keep the company table, describing only the panels and their measurements.
             var descriptionWidth = columns[3] - columns[2] - 20;
-            var description = new List<(string Text, bool Heading, float Gap)>();
-            foreach (var paragraph in quotation.Dimensions.Split('\n'))
-            {
-                if (string.IsNullOrWhiteSpace(paragraph)) description.Add(("", false, 0));
-                else foreach (var line in Wrap(paragraph, body, descriptionWidth)) description.Add((line, false, 0));
-            }
+            IReadOnlyList<CustomerQuotationMaterial> panelRows = quotation.Materials.Count > 0
+                ? quotation.Materials : [new(quotation.Dimensions, "1")];
             var amount = (quotation.TotalCents / 100m).ToString("N2", CultureInfo.CurrentCulture);
             var amountLines = Wrap(amount, bold, 63).ToArray();
-            var itemHeight = Math.Max(70, Math.Max(description.Sum(line => 14 + line.Gap), amountLines.Length * 15) + 24);
             var totalHeight = Math.Max(32, amountLines.Length * 15 + 18);
+            if (panelRows.Count > 1 && (panelRows.Any(row => !row.PriceCents.HasValue) ||
+                panelRows.Sum(row => row.PriceCents!.Value) != quotation.TotalCents))
+                throw new InvalidOperationException("The panel prices must match the saved quotation total.");
+            var panelBlocks = new List<(string[] Description, string[] Prices, float Height)>();
+            for (var panelIndex = 0; panelIndex < panelRows.Count; panelIndex++)
+            {
+                var panelRow = panelRows[panelIndex];
+                var description = panelRow.Description.Split('\n')
+                    .SelectMany(paragraph => Wrap(paragraph, body, descriptionWidth)).ToArray();
+                var priceCents = panelRow.PriceCents ?? quotation.TotalCents;
+                var priceLines = Wrap((priceCents / 100m).ToString("N2", CultureInfo.CurrentCulture), bold, 63).ToArray();
+                panelBlocks.Add((description, priceLines, Math.Max(description.Length * 14, priceLines.Length * 15) + 12));
+            }
             TableHeader();
+            var itemHeight = Math.Max(70, Math.Max(panelBlocks.Sum(block => block.Height) + 12, amountLines.Length * 15 + 24));
             for (var col = 0; col < 5; col++) Box(columns[col], y, columns[col + 1] - columns[col], itemHeight);
             var centerY = y + itemHeight / 2 + 4;
             Center("1", columns[0], columns[1] - columns[0], centerY, body, ink);
             Center("SET", columns[1], columns[2] - columns[1], centerY, body, ink);
+            var panelY = y + 21;
+            foreach (var block in panelBlocks)
+            {
+                for (var i = 0; i < block.Description.Length; i++)
+                    Draw(block.Description[i], columns[2] + 10, panelY + i * 14, body, ink);
+                for (var i = 0; i < block.Prices.Length; i++)
+                    Center(block.Prices[i], columns[3], columns[4] - columns[3], panelY + i * 15, bold, ink);
+                panelY += block.Height;
+            }
             for (var i = 0; i < amountLines.Length; i++)
-            {
-                var priceY = centerY - (amountLines.Length - 1) * 7.5f + i * 15;
-                Center(amountLines[i], columns[3], columns[4] - columns[3], priceY, bold, ink);
-                Center(amountLines[i], columns[4], columns[5] - columns[4], priceY, bold, ink);
-            }
-            var lineY = y + 21;
-            foreach (var line in description)
-            {
-                Draw(line.Text, columns[2] + 10, lineY, line.Heading ? bold : body, ink);
-                lineY += 14 + line.Gap;
-            }
+                Center(amountLines[i], columns[4], columns[5] - columns[4], centerY - (amountLines.Length - 1) * 7.5f + i * 15, bold, ink);
             y += itemHeight;
             Box(columns[3], y, right - columns[3], totalHeight, totalFill);
             canvas.DrawLine(columns[4], y, columns[4], y + totalHeight, rule);

@@ -59,7 +59,7 @@ public partial class EstimatesViewModel
     private EstimateDraftData CaptureDraft() => new(Height, Width, Labor, Expenses, Markup,
         SelectedSlatThickness, SelectedSlatColor, SelectedSidePlateInches, SelectedSpringCount, SelectedManualSpring?.Code,
         excludedMaterials.OrderBy(c => c).ToArray(), TakeoffRows.Select(row =>
-            new DraftMaterialRow(row.Code, row.MaterialId, row.Quantity, row.IsExtra)).ToArray(),
+            new DraftMaterialRow(row.Code, row.MaterialId, row.Quantity, row.IsExtra, row.ExtraCutLengthMetres)).ToArray(),
         editingQuotationId, editingQuotationId.HasValue ? editingQuotationVersion : null, DraftDiscount, ChangeReason,
         HasMultiplePanels ? PanelEditors.Select(p => p.Draft.CaptureDraft()).ToArray() : null);
 
@@ -189,6 +189,7 @@ public partial class EstimatesViewModel
 
     private void RestoreDraft(EstimateDraftData data, Estimate source, bool asNew)
     {
+        data = PanelMaterials.CombineSharedDraftRows(data);
         ResetDraft();
         resettingDraft = true;
         Height = data.Height; Width = data.Width; Labor = data.Labor; Expenses = data.Expenses; Markup = data.Markup;
@@ -207,10 +208,10 @@ public partial class EstimatesViewModel
                 var index = extraItems.Count;
                 var key = $"EXTRA-{++nextExtraKey}";
                 decimal.TryParse(row.Quantity, NumberStyles.AllowDecimalPoint, CultureInfo.CurrentCulture, out var quantity);
-                extraItems.Add(new ExtraMaterial(row.MaterialId, quantity));
+                extraItems.Add(new ExtraMaterial(row.MaterialId, quantity, row.CutLengthMetres));
                 extraKeys.Add(key);
                 ExtraDescriptions.Add($"{index + 1}. {material.Name} — {row.Quantity} {material.Unit}");
-                restored.Add(new TakeoffRow(this, key, material, row.Quantity, index));
+                restored.Add(new TakeoffRow(this, key, material, row.Quantity, index, cutLengthMetres: row.CutLengthMetres));
             }
             else
                 restored.Add(new TakeoffRow(this, row.Code, material, row.Quantity));
@@ -248,12 +249,18 @@ public partial class EstimatesViewModel
                 : role == "GUIDE" && !extra && line.Unit == "m" ? "2" : line.Quantity.ToString("0.###");
             rows.Add(new DraftMaterialRow(role, line.MaterialId, quantity, extra));
         }
-        return new EstimateDraftData(estimate.HeightMetres.ToString("0.###"), estimate.WidthMetres.ToString("0.###"),
+        var draft = new EstimateDraftData(estimate.HeightMetres.ToString("0.###"), estimate.WidthMetres.ToString("0.###"),
             (estimate.LaborCents / 100m).ToString("0.00"), (estimate.ExpensesCents / 100m).ToString("0.00"),
             estimate.MarkupPercent.ToString("0.##"), estimate.SlatThicknessMillimetres ?? 0.4m,
             estimate.SlatColor ?? "Silver", estimate.SidePlateInches ?? 13, estimate.SpringCount ?? 1,
             estimate.Lines.Select(l => Catalog.AllMaterials.FirstOrDefault(m => m.Id == l.MaterialId)?.Code)
                 .FirstOrDefault(code => SpringSpecifications.Any(s => s.Code == code)),
             roles.Where(role => !present.Contains(role)).ToArray(), rows, null, null, "0", "");
+        var inputs = JsonSerializer.Deserialize<EstimateInput[]>(estimate.PanelsJson) ?? [];
+        if (inputs.Length == 1)
+        {
+            return RestorePanelStockRequirements(inputs[0], draft);
+        }
+        return draft;
     }
 }

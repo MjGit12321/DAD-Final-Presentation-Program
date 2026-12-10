@@ -4,6 +4,7 @@ namespace JossSteel.Application;
 
 public sealed class SteelService(ISteelStore store, EstimateCalculator calculator, ISteelRules rules, TimeProvider clock)
 {
+    public Estimate PreviewPanelDraft(EstimateInput input, IReadOnlyList<Material> catalog) => calculator.CalculatePanelDraft(input, catalog);
     public Task InitializeAsync() => store.InitializeAsync();
     public Task<List<Customer>> CustomersAsync() => store.CustomersAsync();
     public Task<List<Project>> ProjectsAsync() => store.ProjectsAsync();
@@ -15,7 +16,7 @@ public sealed class SteelService(ISteelStore store, EstimateCalculator calculato
     {
         remarks = remarks.Trim();
         if (!QuotationStatuses.Options.Contains(remarks))
-            throw new BusinessRuleException("Select a quotation status: Awaiting feedback, Approved, or For revision.");
+            throw new BusinessRuleException("Select a quotation status: Awaiting feedback, Approved, For revision, or Revised.");
         return store.SaveQuotationRemarksAsync(quotationId, expectedRevision, expectedRemarks, remarks);
     }
     public IReadOnlyList<MaterialRequirement> MaterialRequirements(decimal height, decimal width) =>
@@ -62,7 +63,8 @@ public sealed class SteelService(ISteelStore store, EstimateCalculator calculato
         });
     }
 
-    public Task SetPriceAsync(int id, decimal price) => store.SetPriceAsync(id, Money.FromPesos(price, "Unit price"));
+    public Task SetPriceAsync(int id, decimal price, bool? isSixMetreStock = null) =>
+        store.SetPriceAsync(id, Money.FromPesos(price, "Unit price"), isSixMetreStock);
 
     public Task<int> AddMaterialAsync(string code, string name, string unit, decimal price) =>
         store.AddMaterialAsync(new Material
@@ -71,12 +73,16 @@ public sealed class SteelService(ISteelStore store, EstimateCalculator calculato
             Unit = Required(unit, "Unit", 20), UnitPriceCents = Money.FromPesos(price, "Unit price")
         });
 
-    public Task<int> AddMaterialInCategoryAsync(string category, string name, string unit, decimal price) =>
-        store.AddMaterialInCategoryAsync(category, new Material
+    public Task<int> AddMaterialInCategoryAsync(string category, string name, string unit, decimal price, bool isSixMetreStock = false)
+    {
+        if (isSixMetreStock && unit.Trim() != "pc")
+            throw new BusinessRuleException("Six-metre stock must be priced per piece (pc).");
+        return store.AddMaterialInCategoryAsync(category, new Material
         {
             Name = Required(name, "Material name", 100), Unit = Required(unit, "Unit", 20),
-            UnitPriceCents = Money.FromPesos(price, "Unit price")
+            UnitPriceCents = Money.FromPesos(price, "Unit price"), IsSixMetreStock = isSixMetreStock
         });
+    }
 
     public async Task<Estimate> PreviewEstimateAsync(EstimateInput input)
     {
@@ -165,8 +171,8 @@ public sealed class SteelService(ISteelStore store, EstimateCalculator calculato
             };
         });
 
-    private static (int, string, string, bool, decimal, long, long, int) LineValues(EstimateLine line) =>
-        (line.MaterialId, line.Name, line.Unit, line.IsExtra, line.Quantity, line.UnitPriceCents, line.TotalCents, line.PanelNumber);
+    private static (int, string, string, bool, decimal, long, long, int, bool) LineValues(EstimateLine line) =>
+        (line.MaterialId, line.Name, line.Unit, line.IsExtra, line.Quantity, line.UnitPriceCents, line.TotalCents, line.PanelNumber, line.IsStockPurchase);
 
     private static string Required(string value, string field, int max)
     {

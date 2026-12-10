@@ -6,8 +6,8 @@
         ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
         Background="{DynamicResource CanvasBrush}" Foreground="{DynamicResource TextBrush}">
   <Window.Styles>
-    <Style Selector="TextBlock.formLabel"><Setter Property="FontSize" Value="12" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" /></Style>
-    <Style Selector="TextBlock.formHint"><Setter Property="FontSize" Value="12" /><Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" /></Style>
+    <Style Selector="TextBlock.formLabel"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" /></Style>
+    <Style Selector="TextBlock.formHint"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="Medium" /><Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" /></Style>
     <Style Selector="TextBox"><Setter Property="MinHeight" Value="40" /><Setter Property="FontSize" Value="13" /></Style>
     <Style Selector="ComboBox"><Setter Property="MinHeight" Value="40" /><Setter Property="FontSize" Value="13" /></Style>
   </Window.Styles>

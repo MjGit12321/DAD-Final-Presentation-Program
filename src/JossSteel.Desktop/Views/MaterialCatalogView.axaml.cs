@@ -32,10 +32,30 @@ public partial class MaterialCatalogView : UserControl
 
     private void OpenCategoryCodes(object? sender, RoutedEventArgs args)
     {
-        if (sender is Button { Parent: Grid grid } && grid.Children.OfType<AutoCompleteBox>().FirstOrDefault() is { } input)
+        if (sender is Button { Parent: Grid grid, DataContext: MaterialCatalogViewModel model } &&
+            grid.Children.OfType<AutoCompleteBox>().FirstOrDefault() is { } input)
         {
             input.Focus();
-            input.IsDropDownOpen = true;
+            input.IsDropDownOpen = false;
+            // The arrow browses every code; typing in the field still searches normally.
+            var codes = new ListBox
+            {
+                ItemsSource = model.CategoryCodes,
+                Width = Math.Max(240, grid.Bounds.Width - 24),
+                MaxHeight = 260,
+                FontSize = 14,
+                BorderThickness = new Avalonia.Thickness(0),
+                Padding = new Avalonia.Thickness(0)
+            };
+            var dropdown = new Flyout { Content = codes };
+            codes.SelectionChanged += (_, _) =>
+            {
+                if (codes.SelectedItem is not string code) return;
+                model.MaterialCode = code;
+                input.IsDropDownOpen = false;
+                dropdown.Hide();
+            };
+            dropdown.ShowAt(grid);
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:validation="using:JossSteel.Desktop.Validation"
              x:Class="JossSteel.Desktop.Views.ProjectsView"
@@ -22,7 +22,7 @@
                    Text="{Binding ProjectName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                    PlaceholderText="Enter project name" MaxLength="120" AutomationProperties.Name="New project name" />
           <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField12}" IsVisible="{Binding Tag.HasError, ElementName=ValidatedField12}"
-                     Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+                     Foreground="{DynamicResource ErrorTextBrush}" FontSize="13" TextWrapping="Wrap" FontWeight="SemiBold" />
         </StackPanel>
         <StackPanel Spacing="6">
           <TextBlock Text="Company (optional)" Classes="formLabel" />
@@ -30,7 +30,7 @@
                    Text="{Binding ProjectCompany, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                    PlaceholderText="Enter company name" MaxLength="120" AutomationProperties.Name="Project company (optional)" />
           <TextBlock Text="{Binding Tag.Error, ElementName=ProjectCompanyInput}" IsVisible="{Binding Tag.HasError, ElementName=ProjectCompanyInput}"
-                     Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+                     Foreground="{DynamicResource ErrorTextBrush}" FontSize="13" TextWrapping="Wrap" FontWeight="SemiBold" />
         </StackPanel>
         <StackPanel Spacing="6">
           <TextBlock Text="Project address" Classes="formLabel" />
@@ -39,7 +39,7 @@
                    PlaceholderText="Enter project / installation address" AcceptsReturn="True" TextWrapping="Wrap"
                    MinHeight="80" MaxHeight="112" MaxLength="250" ScrollViewer.VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Project address" />
           <TextBlock Text="{Binding Tag.Error, ElementName=ProjectAddressInput}" IsVisible="{Binding Tag.HasError, ElementName=ProjectAddressInput}"
-                     Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+                     Foreground="{DynamicResource ErrorTextBrush}" FontSize="13" TextWrapping="Wrap" FontWeight="SemiBold" />
         </StackPanel>
       </StackPanel>
     </DataTemplate>

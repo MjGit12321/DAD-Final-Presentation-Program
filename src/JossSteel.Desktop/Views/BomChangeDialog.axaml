@@ -18,6 +18,10 @@
     <Border Background="{DynamicResource InsetBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="16">
       <StackPanel Spacing="10">
         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsPooledStockRequirement}">
+          <TextBlock Text="Cut length" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" />
+          <TextBlock Grid.Column="1" Text="{Binding CutMeasurement}" FontSize="13" FontWeight="SemiBold" />
+        </Grid>
         <Grid ColumnDefinitions="*,Auto">
           <TextBlock Text="Current quantity" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" />
           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5">
@@ -28,17 +32,24 @@
       </StackPanel>
     </Border>
     <StackPanel x:Name="EditFields" Spacing="6">
-      <TextBlock Text="{Binding Unit, StringFormat='New quantity ({0})'}" FontSize="12" />
+      <StackPanel IsVisible="{Binding HasExtraCutLength}" Spacing="6" Margin="0,0,0,10">
+        <TextBlock Text="Cut length (m)" FontSize="12" />
+        <TextBox x:Name="ChangedStockCutLength" Text="{Binding PendingCutLength, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                 validation:InputValidation.Rule="StockCut" MinHeight="40" AutomationProperties.Name="New stock cut length" />
+        <TextBlock Text="{Binding Tag.Error, ElementName=ChangedStockCutLength}" IsVisible="{Binding Tag.HasError, ElementName=ChangedStockCutLength}"
+                   Foreground="{DynamicResource ErrorTextBrush}" FontSize="13" TextWrapping="Wrap" FontWeight="SemiBold" />
+      </StackPanel>
+      <TextBlock Text="{Binding EditQuantityLabel}" FontSize="12" />
       <TextBox x:Name="QuantityInput" Text="{Binding PendingQuantity, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                validation:InputValidation.Rule="Takeoff" MinHeight="40" AutomationProperties.Name="New material quantity" />
       <TextBlock Text="{Binding Tag.Error, ElementName=QuantityInput}" IsVisible="{Binding Tag.HasError, ElementName=QuantityInput}"
-                 Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+                 Foreground="{DynamicResource ErrorTextBrush}" FontSize="13" TextWrapping="Wrap" FontWeight="SemiBold" />
     </StackPanel>
     <Border Background="{DynamicResource WarmSurfaceBrush}" CornerRadius="6" Padding="12">
       <Grid ColumnDefinitions="16,10,*">
         <Path Width="16" Height="16" Stretch="Uniform" Stroke="{DynamicResource WarningTextBrush}" StrokeThickness="1.5" VerticalAlignment="Center"
               Data="M 8,1 A 7,7 0 1 1 8,15 A 7,7 0 1 1 8,1 M 8,7 L 8,11 M 8,4 L 8,5" />
-        <TextBlock Grid.Column="2" x:Name="ImpactMessage" FontSize="12" Foreground="{DynamicResource WarningTextBrush}" TextWrapping="Wrap" />
+        <TextBlock Grid.Column="2" x:Name="ImpactMessage" FontSize="13" Foreground="{DynamicResource WarningTextBrush}" TextWrapping="Wrap" FontWeight="SemiBold" />
       </Grid>
     </Border>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="12">
