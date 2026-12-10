@@ -90,10 +90,14 @@ public sealed class SqliteSteelStore(IDbContextFactory<SteelDb> factory) : IStee
         return await db.Materials.AsNoTracking().OrderBy(m => m.Name).ToListAsync();
     }
 
-    public async Task SetPriceAsync(int id, long price)
+    public async Task SetPriceAsync(int id, long price, bool? isSixMetreStock = null)
     {
         await using var db = await factory.CreateDbContextAsync();
         var material = await db.Materials.FindAsync(id) ?? throw new BusinessRuleException("Select a material.");
+        if (isSixMetreStock == true && material.Unit != "pc")
+            throw new BusinessRuleException("Six-metre stock must be priced per piece (pc).");
+        if (isSixMetreStock.HasValue)
+            material.IsSixMetreStock = isSixMetreStock.Value || BarrelStockPlanner.IsStock(material.Code);
         material.UnitPriceCents = price;
         material.IsPlaceholderPrice = false;
         await db.SaveChangesAsync();
@@ -123,6 +127,7 @@ public sealed class SqliteSteelStore(IDbContextFactory<SteelDb> factory) : IStee
             throw new BusinessRuleException("This material already exists in the category. Select it in the catalog.");
         material.CategoryCode = category;
         material.Code = MaterialCodes.NextCode(category, catalog.Select(m => m.Code));
+        material.IsSixMetreStock = BarrelStockPlanner.IsStock(material);
         db.Materials.Add(material);
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
@@ -223,7 +228,7 @@ public sealed class SqliteSteelStore(IDbContextFactory<SteelDb> factory) : IStee
             quote.EstimateId = estimate.Id;
             quote.CurrentCents = finalTotal;
             quote.RevisionNumber++;
-            RequireFreshApproval(quote);
+            MarkRevised(quote);
             db.QuotationRevisions.Add(new QuotationRevision { QuotationId = quote.Id, Number = quote.RevisionNumber,
                 PreviousCents = previousTotal, NewCents = finalTotal, Reason = reason, CreatedUtc = createdUtc,
                 Kind = "Edit", PreviousEstimateId = previousEstimateId, NewEstimateId = estimate.Id });
@@ -284,16 +289,15 @@ public sealed class SqliteSteelStore(IDbContextFactory<SteelDb> factory) : IStee
 
         quote.CurrentCents = revision.NewCents;
         quote.RevisionNumber = revision.Number;
-        RequireFreshApproval(quote);
+        MarkRevised(quote);
         await db.SaveChangesAsync();
         db.QuotationRevisions.Add(revision);
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
     }
 
-    private static void RequireFreshApproval(Quotation quote)
+    private static void MarkRevised(Quotation quote)
     {
-        if (quote.Remarks == QuotationStatuses.Approved)
-            quote.Remarks = QuotationStatuses.AwaitingFeedback;
+        quote.Remarks = QuotationStatuses.Revised;
     }
 }

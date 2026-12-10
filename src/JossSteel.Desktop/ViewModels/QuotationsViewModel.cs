@@ -9,7 +9,11 @@ namespace JossSteel.Desktop.ViewModels;
 public sealed record RevisionRow(string Sequence, string Date, string Before, string After, string Reason);
 public sealed record QuotationDetails(string Number, string Status, string Date, string Project, string Customer,
     string Dimensions, IReadOnlyList<CostRow> Materials, string Labor, string Expenses, string Markup, bool HasEstimate,
-    string PhoneNumber, string Email, string SlatCount, string CoverSlatCount, string CalculatedTotal);
+    string PhoneNumber, string Email, string SlatCount, string CoverSlatCount, string CalculatedTotal)
+{
+    public string PanelMeasurements => Dimensions.Replace("; Panel ", "\nPanel ", StringComparison.Ordinal)
+        .Replace(": ", " - ", StringComparison.Ordinal);
+}
 
 public partial class QuotationsViewModel(MainViewModel workspace) : ObservableObject
 {
@@ -45,12 +49,14 @@ public partial class QuotationsViewModel(MainViewModel workspace) : ObservableOb
             throw new BusinessRuleException("Reload the project records before exporting this quotation.");
 
         // Copy only approved customer fields from saved records; internal costs never reach the PDF renderer.
+        var panelPrices = PanelQuotationPricing.Allocate(estimate, quote.CurrentCents, workspace.Catalog.AllMaterials);
         var document = new CustomerQuotationDocument(
             $"Q-{quote.CreatedUtc:yyyy}-{quote.Id:D3}",
             DateTime.SpecifyKind(SelectedRecord?.SavedUtc ?? quote.CreatedUtc, DateTimeKind.Utc).ToLocalTime().ToString("MMM dd, yyyy"),
             quote.RevisionNumber, project.Customer.Name, project.Customer.PhoneNumber, project.Customer.Email,
             project.Name, PanelMaterials.QuotationDescription(estimate),
-            [], quote.CurrentCents,
+            PanelMaterials.QuotationPanelDescriptions(estimate).Select((description, index) =>
+                new CustomerQuotationMaterial(description, "1", panelPrices[index])).ToArray(), quote.CurrentCents,
             DateTime.SpecifyKind(SelectedRecord?.SavedUtc ?? quote.CreatedUtc, DateTimeKind.Utc).ToLocalTime().AddDays(7).ToString("MMM dd, yyyy"),
             QuoteName(quote), project.Address, project.Company);
         try
@@ -92,14 +98,16 @@ public partial class QuotationsViewModel(MainViewModel workspace) : ObservableOb
             Money.Format(r.PreviousCents), Money.Format(r.NewCents), r.Reason)).ToArray() ?? [];
         var estimate = Source.Estimates.FirstOrDefault(e => e.Value.Id == quote?.EstimateId)?.Value;
         var project = workspace.Projects.SelectedProject?.Value;
+        var shownPanels = new HashSet<int>();
         Details = quote is null ? null : new QuotationDetails(
             QuoteName(quote),
             IsPreviousSelection ? "Previous version" : quote.RevisionNumber > 0 ? "Revised" : "Saved",
             DateTime.SpecifyKind(SelectedRecord?.SavedUtc ?? quote.CreatedUtc, DateTimeKind.Utc).ToLocalTime().ToString("MMM dd, yyyy"),
             project?.Name ?? "", project?.Customer.Name ?? "",
             estimate is null ? "" : PanelMaterials.Measurements(estimate),
-            estimate?.Lines.Select(l => new CostRow(PanelMaterials.LineName(estimate, l) + (l.IsExtra ? " (extra)" : ""),
-                $"{l.Quantity:0.###} {l.Unit}", Money.Format(l.UnitPriceCents), Money.Format(l.TotalCents))).ToArray() ?? [],
+            estimate is null ? [] : PanelMaterials.DisplayLines(estimate).Select(l => new CostRow(PanelMaterials.SharedName(l.Name) + (l.IsExtra ? " (extra)" : ""),
+                $"{l.Quantity:0.###} {l.Unit}", Money.Format(l.UnitPriceCents), Money.Format(l.TotalCents),
+                SectionHeading: CostRow.PanelHeading(estimate, l, shownPanels))).ToArray(),
             estimate is null ? "" : Money.Format(estimate.LaborCents),
             estimate is null ? "" : Money.Format(estimate.ExpensesCents),
             estimate is null ? "" : $"{Money.Format(estimate.MarkupCents)} ({estimate.MarkupPercent:0.##}%)",

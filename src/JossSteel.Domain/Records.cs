@@ -22,6 +22,7 @@ public sealed class Project
 
 public sealed class Material
 {
+    public bool IsSixMetreStock { get; set; }
     public int Id { get; set; }
     public string Code { get; set; } = "";
     public string? CategoryCode { get; set; }
@@ -66,6 +67,7 @@ public sealed class Estimate
 
 public sealed class EstimateLine
 {
+    public bool IsStockPurchase { get; set; }
     public int PanelNumber { get; set; } = 1;
     public int Id { get; set; }
     public int EstimateId { get; set; }

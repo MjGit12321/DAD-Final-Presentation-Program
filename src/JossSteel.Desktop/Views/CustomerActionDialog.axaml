@@ -17,21 +17,21 @@
     </Grid>
     <Border Background="{DynamicResource InsetBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="16">
       <StackPanel Spacing="12">
-        <TextBlock x:Name="CustomerName" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock x:Name="CustomerName" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
         <StackPanel Spacing="4">
-          <TextBlock Text="Phone" FontSize="11" Foreground="{DynamicResource MutedTextBrush}" />
-          <TextBlock x:Name="CustomerPhone" FontSize="13" TextWrapping="Wrap" />
+          <TextBlock Text="Phone" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" />
+          <TextBlock x:Name="CustomerPhone" FontSize="15" TextWrapping="Wrap" />
         </StackPanel>
         <StackPanel Spacing="4">
-          <TextBlock Text="Email" FontSize="11" Foreground="{DynamicResource MutedTextBrush}" />
-          <TextBlock x:Name="CustomerEmail" FontSize="13" TextWrapping="Wrap" />
+          <TextBlock Text="Email" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" />
+          <TextBlock x:Name="CustomerEmail" FontSize="15" TextWrapping="Wrap" />
         </StackPanel>
       </StackPanel>
     </Border>
     <Border Background="{DynamicResource WarmSurfaceBrush}" CornerRadius="6" Padding="12">
-      <TextBlock x:Name="ImpactMessage" FontSize="12" Foreground="{DynamicResource WarningTextBrush}" TextWrapping="Wrap" />
+      <TextBlock x:Name="ImpactMessage" FontSize="13" Foreground="{DynamicResource WarningTextBrush}" TextWrapping="Wrap" FontWeight="SemiBold" />
     </Border>
-    <TextBlock x:Name="ActionError" IsVisible="False" Foreground="{DynamicResource ErrorTextBrush}" FontSize="12" TextWrapping="Wrap" />
+    <TextBlock x:Name="ActionError" IsVisible="False" Foreground="{DynamicResource ErrorTextBrush}" FontSize="13" TextWrapping="Wrap" FontWeight="SemiBold" />
     <StackPanel x:Name="Actions" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="12">
       <Button x:Name="CancelButton" Content="Cancel" Click="Cancel" IsCancel="True" />
       <Button x:Name="ConfirmButton" Click="Confirm" Classes="primary">

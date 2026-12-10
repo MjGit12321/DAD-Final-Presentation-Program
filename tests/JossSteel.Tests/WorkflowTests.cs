@@ -13,7 +13,7 @@ namespace JossSteel.Tests;
 
 public sealed class WorkflowTests : IAsyncLifetime
 {
-    private const long ExpectedEstimateCents = 962_700;
+    private const long ExpectedEstimateCents = 959_215;
     private readonly string folder = Directory.CreateTempSubdirectory("joss-steel-tests-").FullName;
     private Factory factory = null!;
     private SteelService service = null!;
@@ -53,16 +53,16 @@ public sealed class WorkflowTests : IAsyncLifetime
         Assert.Equal(saved.Id, fresh.Id);
         Assert.Equal(project, fresh.ProjectId);
         // A 2 m x 3 m opening uses 33 curtain slats, 8 cover slats, and two I springs
-        // with four wheels. Material costs are PHP 8,470; labor and expenses add PHP 310.
-        // PHP 8,470 materials + PHP 847 material markup + PHP 310 labor/expenses = PHP 9,627.
+        // with four wheels. Each curtain slat is 2.97 m; cover slats remain 3 m.
+        // PHP 8,438.32 materials + PHP 843.83 material markup + PHP 310 labor/expenses = PHP 9,592.15.
         Assert.Equal(ExpectedEstimateCents, fresh.TotalCents);
-        Assert.Equal(84_700, fresh.MarkupCents);
+        Assert.Equal(84_383, fresh.MarkupCents);
         Assert.Equal(33, fresh.SlatCount);
         Assert.Equal(0.4m, fresh.SlatThicknessMillimetres);
         Assert.Equal("Silver", fresh.SlatColor);
         var slats = fresh.Lines.Single(l => l.Name.StartsWith("Slats — ", StringComparison.Ordinal));
-        Assert.Equal(99m, slats.Quantity);
-        Assert.Equal(316_800, slats.TotalCents);
+        Assert.Equal(98.01m, slats.Quantity);
+        Assert.Equal(313_632, slats.TotalCents);
         var cover = fresh.Lines.Single(l => l.Name.StartsWith("Cover slats — ", StringComparison.Ordinal));
         Assert.Equal(24m, cover.Quantity);
         Assert.Equal(76_800, cover.TotalCents);
@@ -435,10 +435,10 @@ public sealed class WorkflowTests : IAsyncLifetime
         Assert.Equal(color != "Silver", fresh.SlatsColored);
         var slats = fresh.Lines.Single(l => l.Name.StartsWith("Slats — ", StringComparison.Ordinal));
         var cover = fresh.Lines.Single(l => l.Name.StartsWith("Cover slats — ", StringComparison.Ordinal));
-        Assert.Equal(117m, slats.Quantity);
+        Assert.Equal(115.83m, slats.Quantity);
         Assert.Equal("m", slats.Unit);
         Assert.Equal(price, slats.UnitPriceCents);
-        Assert.Equal(117 * price, slats.TotalCents);
+        Assert.Equal((long)(115.83m * price), slats.TotalCents);
         Assert.Contains(color, slats.Name);
         Assert.Equal(24m, cover.Quantity);
         Assert.Equal(24 * price, cover.TotalCents);
@@ -544,7 +544,7 @@ public sealed class WorkflowTests : IAsyncLifetime
         await service.SaveQuotationRemarksAsync(quote.Id, 0, "", QuotationStatuses.Approved);
         await service.ReviseQuotationAsync(quote.Id, 0, 100, "Customer discount");
         var revised = Assert.Single(await service.QuotationsAsync(project));
-        Assert.Equal(QuotationStatuses.AwaitingFeedback, revised.Remarks);
+        Assert.Equal(QuotationStatuses.Revised, revised.Remarks);
         Assert.Equal(quote.CurrentCents - 10_000, revised.CurrentCents);
         Assert.Single(revised.Revisions);
     }
@@ -575,7 +575,7 @@ public sealed class WorkflowTests : IAsyncLifetime
         Assert.True(workspace.Estimates.CanFinalize, workspace.Status);
         await workspace.Estimates.FinalizeQuotationCommand.ExecuteAsync(null);
         var revised = Assert.Single(await service.QuotationsAsync(project));
-        Assert.Equal(QuotationStatuses.AwaitingFeedback, revised.Remarks);
+        Assert.Equal(QuotationStatuses.Revised, revised.Remarks);
         Assert.NotEqual(quote.EstimateId, revised.EstimateId);
         var revision = Assert.Single(revised.Revisions);
         Assert.Equal("Edit", revision.Kind);

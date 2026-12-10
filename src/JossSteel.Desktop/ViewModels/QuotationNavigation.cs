@@ -40,7 +40,7 @@ public partial class QuotationsViewModel
                 rows.AddRange(DraftMaterialInfo(draft.Rows, draft.Panels is { Count: > 0 } ? "Shared · " : ""));
                 return rows;
             }
-            return SelectedRecord?.Estimate is { } estimate ? estimate.Lines.Select(line =>
+            return SelectedRecord?.Estimate is { } estimate ? PanelMaterials.DisplayLines(estimate).Select(line =>
                 new SavedRecordMaterialInfo(PanelMaterials.LineName(estimate, line), $"{line.Quantity:0.###} {line.Unit}")).ToArray() : [];
         }
     }
@@ -62,7 +62,11 @@ public partial class QuotationsViewModel
     private EstimateDraftData? SelectedDraftData()
     {
         if (SelectedRecord?.Estimate is not { IsDraft: true, DraftJson: { Length: > 0 } json }) return null;
-        try { return JsonSerializer.Deserialize<EstimateDraftData>(json); }
+        try
+        {
+            var draft = JsonSerializer.Deserialize<EstimateDraftData>(json);
+            return draft is null ? null : PanelMaterials.CombineSharedDraftRows(draft);
+        }
         catch (JsonException) { return null; }
     }
 

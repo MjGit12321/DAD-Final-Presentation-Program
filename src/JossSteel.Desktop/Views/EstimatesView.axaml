@@ -12,16 +12,22 @@
       <Setter Property="Padding" Value="24" />
     </Style>
     <Style Selector="TextBlock.formLabel">
-      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontSize" Value="14" />
       <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
       <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style Selector="TextBlock.formHint">
-      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="Medium" />
       <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
     </Style>
     <Style Selector="TextBlock.panelTitle">
-      <Setter Property="FontSize" Value="17" />
+      <Setter Property="FontSize" Value="18" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    </Style>
+    <Style Selector="TextBlock.categoryTitle">
+      <Setter Property="FontSize" Value="15" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
     </Style>
@@ -33,13 +39,13 @@
       <Setter Property="CornerRadius" Value="4" />
       <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
       <Setter Property="MinHeight" Value="40" />
-      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontSize" Value="14" />
     </Style>
     <Style Selector="ComboBox">
       <Setter Property="CornerRadius" Value="4" />
       <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
       <Setter Property="MinHeight" Value="40" />
-      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontSize" Value="14" />
     </Style>
     <Style Selector="Border.takeoffHeader">
       <Setter Property="Background" Value="{DynamicResource TableHeaderBrush}" />
@@ -66,66 +72,155 @@
     </Style>
   </UserControl.Styles>
   <UserControl.Resources>
-    <DataTemplate x:Key="CostRowTemplate">
-      <Border BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,0,0,1" Padding="12,13">
-        <Grid ColumnDefinitions="*,110,120,130">
-          <TextBlock Text="{Binding Material}" TextWrapping="Wrap" Margin="0,0,16,0" FontSize="13" />
-          <TextBlock Grid.Column="1" Text="{Binding Quantity}" TextAlignment="Right" FontSize="13" />
-          <TextBlock Grid.Column="2" Text="{Binding UnitPrice}" TextAlignment="Right" FontSize="13" />
-          <TextBlock Grid.Column="3" Text="{Binding Amount}" TextAlignment="Right" FontSize="13" FontWeight="SemiBold" />
+    <DataTemplate x:Key="PricedMaterialHeader">
+      <Border Classes="takeoffHeader">
+        <Grid ColumnDefinitions="*,88,44,100,110,16,40">
+          <TextBlock Text="Material" Classes="formLabel" />
+          <TextBlock Grid.Column="1" Text="Qty" Classes="formLabel" TextAlignment="Center" Margin="0,0,10,0" />
+          <TextBlock Grid.Column="2" Text="Unit" Classes="formLabel" TextAlignment="Center" />
+          <TextBlock Grid.Column="3" Text="Unit price" Classes="formLabel" TextAlignment="Center" Margin="0,0,12,0" />
+          <TextBlock Grid.Column="4" Text="Subtotal" Classes="formLabel" TextAlignment="Center" />
         </Grid>
       </Border>
     </DataTemplate>
+    <DataTemplate x:Key="CostRowTemplate">
+      <StackPanel>
+      <Border IsVisible="{Binding HasSectionHeading}" Background="{DynamicResource InsetBrush}" Padding="12,12" BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,0,0,1">
+        <TextBlock Text="{Binding SectionHeading}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" />
+      </Border>
+      <Border BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,0,0,1" Padding="12,13">
+        <Grid ColumnDefinitions="*,180,70,110,110,110">
+          <Grid.Styles><Style Selector="TextBlock"><Setter Property="VerticalAlignment" Value="Center" /></Style></Grid.Styles>
+          <StackPanel Spacing="5" Margin="0,0,16,0" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Material}" TextWrapping="Wrap" FontSize="15" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding CutDetails}" IsVisible="{Binding HasCutDetails}" TextWrapping="Wrap" FontSize="14" Foreground="{DynamicResource MutedTextBrush}" />
+          </StackPanel>
+          <TextBlock Grid.Column="1" Text="{Binding Measurement}" TextAlignment="Center" TextWrapping="NoWrap" Margin="0,0,12,0" FontSize="14" />
+          <TextBlock Grid.Column="2" Text="{Binding PieceQuantity}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0" FontSize="14" />
+          <TextBlock Grid.Column="3" Text="{Binding TotalMeasurement}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0" FontSize="14" />
+          <TextBlock Grid.Column="4" Text="{Binding UnitPrice}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0" FontSize="14" />
+          <TextBlock Grid.Column="5" Text="{Binding Amount}" TextAlignment="Center" TextWrapping="Wrap" FontSize="14" FontWeight="SemiBold" />
+        </Grid>
+      </Border>
+      </StackPanel>
+    </DataTemplate>
     <DataTemplate x:Key="EditableTakeoffTemplate">
       <Border BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,0,0,1" Padding="12,14">
-        <StackPanel Spacing="12">
           <Grid ColumnDefinitions="*,88,44,100,110,16,40">
-            <TextBlock Text="{Binding Name}" TextWrapping="Wrap" Margin="0,0,16,0" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
-            <StackPanel Grid.Column="1" Margin="0,0,10,0" Spacing="4">
+            <StackPanel Spacing="6" Margin="0,0,16,0" VerticalAlignment="Center">
+              <TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontSize="15" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding BillingDescription}" IsVisible="{Binding HasBillingDescription}" FontSize="14" Foreground="{DynamicResource AccentTextBrush}" TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Margin="0,0,10,0" Spacing="4" VerticalAlignment="Center">
 
                 <TextBox x:Name="ValidatedField4" validation:InputValidation.Rule="Takeoff" Text="{Binding Quantity, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                     AutomationProperties.Name="Material quantity" PlaceholderText="Qty" IsReadOnly="True" TextAlignment="Right"
+                     AutomationProperties.Name="Material quantity" PlaceholderText="Qty" IsReadOnly="True" TextAlignment="Center" VerticalContentAlignment="Center"
                      KeyDown="EditBomQuantityKey" ToolTip.Tip="Select to edit an adjustable quantity" />
 
               <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField4}"
                          IsVisible="{Binding Tag.HasError, ElementName=ValidatedField4}"
-                         Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+                         Foreground="{DynamicResource ErrorTextBrush}" FontSize="13" TextWrapping="Wrap" FontWeight="SemiBold" />
             </StackPanel>
-            <TextBlock Grid.Column="2" Text="{Binding Unit}" FontSize="12" VerticalAlignment="Center" />
-            <TextBlock Grid.Column="3" Text="{Binding UnitPrice}" TextAlignment="Right" FontSize="12" Margin="0,0,12,0" VerticalAlignment="Center" />
-            <TextBlock Grid.Column="4" Text="{Binding Amount}" TextAlignment="Right" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="2" Text="{Binding Unit}" TextAlignment="Center" FontSize="14" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="3" Text="{Binding UnitPrice}" TextAlignment="Center" FontSize="14" Margin="0,0,12,0" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="4" Text="{Binding Amount}" TextAlignment="Center" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
             <Button Grid.Column="6" Classes="iconButton" Content="×" Click="RemoveBomMaterial"
                     IsEnabled="{Binding !Draft.Projects.Workspace.Busy}" VerticalAlignment="Center"
                     AutomationProperties.Name="Remove material" ToolTip.Tip="Remove from this quotation" />
           </Grid>
-          <TextBlock Text="{Binding BillingDescription}" IsVisible="{Binding IsSlat}" FontSize="12" Foreground="{DynamicResource AccentTextBrush}" TextWrapping="Wrap" />
-        </StackPanel>
       </Border>
     </DataTemplate>
+    <DataTemplate x:Key="EditableCutRowTemplate">
+      <Border BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,0,0,1" Padding="12,12">
+        <Grid ColumnDefinitions="*,88,44,100,110,16,40">
+          <TextBlock Text="{Binding CutMaterialName}" TextWrapping="Wrap" Margin="0,0,16,0" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="3" Text="{Binding CutMeasurement}" TextAlignment="Center" Margin="0,0,12,0" FontSize="14" VerticalAlignment="Center" />
+          <StackPanel Grid.Column="1" Spacing="4" Margin="0,0,10,0" VerticalAlignment="Center">
+            <TextBox x:Name="CutPiecesInput" validation:InputValidation.Rule="Takeoff" Text="{Binding Quantity, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                     IsReadOnly="True" TextAlignment="Center" VerticalContentAlignment="Center" KeyDown="EditBomQuantityKey" AutomationProperties.Name="Required cut pieces" ToolTip.Tip="Select to edit cut pieces" />
+            <TextBlock Text="{Binding Tag.Error, ElementName=CutPiecesInput}" IsVisible="{Binding Tag.HasError, ElementName=CutPiecesInput}"
+                       Foreground="{DynamicResource ErrorTextBrush}" FontSize="13" TextWrapping="Wrap" FontWeight="SemiBold" />
+          </StackPanel>
+          <TextBlock Grid.Column="2" Text="pc" TextAlignment="Center" FontSize="14" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="4" Text="{Binding TotalCutMeasurement}" TextAlignment="Center" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <Button Grid.Column="6" Classes="iconButton" Content="×" Click="RemoveBomMaterial" IsEnabled="{Binding !Draft.Projects.Workspace.Busy}"
+                  AutomationProperties.Name="Remove cut requirement" ToolTip.Tip="Remove cut requirement" VerticalAlignment="Center" />
+        </Grid>
+      </Border>
+    </DataTemplate>
+    <DataTemplate x:Key="CutListTemplate">
+      <StackPanel Spacing="10" IsVisible="{Binding HasCutRows}">
+        <StackPanel Spacing="0">
+          <Border Classes="takeoffHeader">
+            <Grid ColumnDefinitions="*,88,44,100,110,16,40">
+              <TextBlock Text="Material" Classes="formLabel" />
+              <TextBlock Grid.Column="1" Text="Qty" Classes="formLabel" TextAlignment="Center" Margin="0,0,10,0" />
+              <TextBlock Grid.Column="2" Text="Unit" Classes="formLabel" TextAlignment="Center" />
+              <TextBlock Grid.Column="3" Text="Cut length" Classes="formLabel" TextAlignment="Center" Margin="0,0,12,0" />
+              <TextBlock Grid.Column="4" Text="Total length" Classes="formLabel" TextAlignment="Center" />
+            </Grid>
+          </Border>
+          <ItemsControl ItemsSource="{Binding CutRows}" ItemTemplate="{StaticResource EditableCutRowTemplate}" />
+        </StackPanel>
+      </StackPanel>
+    </DataTemplate>
     <DataTemplate x:Key="AddExtraForm">
-      <StackPanel Spacing="16">
+      <StackPanel Spacing="20">
         <StackPanel Spacing="6">
           <TextBlock Text="Material" Classes="formLabel" />
-          <Grid ColumnDefinitions="*,Auto">
-            <AutoCompleteBox ItemsSource="{Binding ExtraMaterialOptions}" SelectedItem="{Binding ExtraMaterial, Mode=TwoWay}"
+          <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Background="{DynamicResource InsetBrush}">
+            <Border.Styles>
+              <Style Selector="AutoCompleteBox.materialPicker /template/ TextBox">
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Padding" Value="12,10" />
+              </Style>
+            </Border.Styles>
+          <Grid ColumnDefinitions="*,150">
+            <AutoCompleteBox Classes="materialPicker" ItemsSource="{Binding ExtraMaterialOptions}" SelectedItem="{Binding ExtraMaterial, Mode=TwoWay}"
                              Text="{Binding ExtraMaterialSearch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                              ValueMemberBinding="{Binding Caption}" MinimumPrefixLength="0" FilterMode="ContainsOrdinal"
                              IsTextCompletionEnabled="False" PlaceholderText="Type a material name or code"
-                             MinHeight="40" FontSize="13" AutomationProperties.Name="Search and select extra material">
+                             MinHeight="44" BorderThickness="0" MaxDropDownHeight="300" FontSize="13" AutomationProperties.Name="Search and select extra material">
               <AutoCompleteBox.ItemTemplate><DataTemplate>
-                <TextBlock Text="{Binding Caption}" TextWrapping="Wrap" />
+                <Border Padding="8,10" BorderBrush="{DynamicResource SeparatorBrush}" BorderThickness="0,0,0,1">
+                  <Grid ColumnDefinitions="*,44" RowDefinitions="Auto,Auto">
+                    <TextBlock Text="{Binding Value.Name}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,12,0" />
+                    <TextBlock Grid.Row="1" Text="{Binding Value.Code}" Margin="0,5,0,0" FontSize="14" Foreground="{DynamicResource MutedTextBrush}" />
+                    <TextBlock Grid.Column="1" Text="{Binding Value.Unit}" FontSize="14" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" />
+                  </Grid>
+                </Border>
               </DataTemplate></AutoCompleteBox.ItemTemplate>
             </AutoCompleteBox>
-            <Button Grid.Column="1" Content="⌄" Classes="iconButton" Click="OpenExtraMaterials" Margin="8,0,0,0"
-                    ToolTip.Tip="Show matching materials" AutomationProperties.Name="Show extra materials" />
+            <Border Grid.Column="1" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,0,0">
+              <ComboBox ItemsSource="{Binding ExtraCategories}" SelectedItem="{Binding ExtraCategory, Mode=TwoWay}"
+                        BorderThickness="0" Background="Transparent" CornerRadius="0" MinHeight="44"
+                        HorizontalAlignment="Stretch" VerticalAlignment="Stretch" FontSize="14"
+                        AutomationProperties.Name="Filter materials by category or code" />
+            </Border>
           </Grid>
-          <TextBlock Text="No materials available." IsVisible="{Binding !HasExtraMaterialOptions}" Classes="formHint" />
+          </Border>
+          <TextBlock Text="No materials in this category." IsVisible="{Binding !HasExtraMaterialOptions}" Classes="formHint" />
+        </StackPanel>
+        <Border IsVisible="{Binding HasExtraMaterialSelection}" Background="{DynamicResource InsetBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="1" CornerRadius="6" Padding="14">
+          <StackPanel Spacing="6">
+            <TextBlock Text="{Binding ExtraMaterial.Value.Name}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding ExtraSelectedDetails}" Classes="formHint" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding ExtraSelectedPrice}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}" />
+          </StackPanel>
+        </Border>
+        <StackPanel Spacing="6" IsVisible="{Binding UsesStockCutLength}">
+          <TextBlock Text="Cut length (m)" Classes="formLabel" />
+          <TextBox x:Name="ExtraStockCutLengthInput" Text="{Binding ExtraCutLength}" validation:InputValidation.Rule="StockCut" AutomationProperties.Name="Stock cut length" />
+          <TextBlock Text="{Binding Tag.Error, ElementName=ExtraStockCutLengthInput}" IsVisible="{Binding Tag.HasError, ElementName=ExtraStockCutLengthInput}"
+                     Foreground="{DynamicResource ErrorTextBrush}" FontSize="13" TextWrapping="Wrap" FontWeight="SemiBold" />
         </StackPanel>
         <StackPanel Spacing="6">
-          <TextBlock Text="Quantity" Classes="formLabel" />
+          <TextBlock Text="{Binding ExtraQuantityLabel}" Classes="formLabel" />
           <TextBox x:Name="ValidatedField5" validation:InputValidation.Rule="Quantity" Text="{Binding Quantity}" AutomationProperties.Name="Extra quantity" />
           <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField5}" IsVisible="{Binding Tag.HasError, ElementName=ValidatedField5}"
-                     Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+                     Foreground="{DynamicResource ErrorTextBrush}" FontSize="13" TextWrapping="Wrap" FontWeight="SemiBold" />
         </StackPanel>
       </StackPanel>
     </DataTemplate>
@@ -138,7 +233,7 @@
               <TextBlock Text="{Binding Title}" Classes="panelTitle" />
             </StackPanel>
             <StackPanel Grid.Column="1" Spacing="4" HorizontalAlignment="Right">
-              <TextBlock Text="Material subtotal" Classes="formHint" TextAlignment="Right" />
+              <TextBlock Text="Priced items subtotal" Classes="formHint" TextAlignment="Right" />
               <TextBlock Text="{Binding Draft.PreviewMaterialTotal}" Classes="summaryValue" TextAlignment="Right" />
             </StackPanel>
           </Grid>
@@ -150,13 +245,16 @@
                 <Grid ColumnDefinitions="*,16,*">
               <StackPanel Spacing="6">
                 <TextBlock Text="Width (m) *" Classes="formHint" />
-                <TextBox x:Name="PanelWidthInput" validation:InputValidation.Rule="Dimension" Text="{Binding Width, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Panel width" />
-                <TextBlock Text="{Binding Tag.Error, ElementName=PanelWidthInput}" IsVisible="{Binding Tag.HasError, ElementName=PanelWidthInput}" Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+                <TextBox x:Name="PanelWidthInput" validation:InputValidation.Rule="PanelWidth" Text="{Binding Width, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Panel width" />
+                <TextBlock Text="{Binding Tag.Error, ElementName=PanelWidthInput}" IsVisible="{Binding Tag.HasError, ElementName=PanelWidthInput}" Foreground="{DynamicResource ErrorTextBrush}" FontSize="13" TextWrapping="Wrap" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding $parent[UserControl].DataContext.PanelWidthNotice}"
+                           IsVisible="{Binding $parent[UserControl].DataContext.HasPanelWidthNotice}"
+                           Foreground="{DynamicResource WarningTextBrush}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" />
               </StackPanel>
               <StackPanel Grid.Column="2" Spacing="6">
                 <TextBlock Text="Height (m) *" Classes="formHint" />
                 <TextBox x:Name="PanelHeightInput" validation:InputValidation.Rule="Dimension" Text="{Binding Height, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Panel height" />
-                <TextBlock Text="{Binding Tag.Error, ElementName=PanelHeightInput}" IsVisible="{Binding Tag.HasError, ElementName=PanelHeightInput}" Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Tag.Error, ElementName=PanelHeightInput}" IsVisible="{Binding Tag.HasError, ElementName=PanelHeightInput}" Foreground="{DynamicResource ErrorTextBrush}" FontSize="13" TextWrapping="Wrap" FontWeight="SemiBold" />
               </StackPanel>
                 </Grid>
                 <TextBlock Text="{Binding SlatCountSummary}" Classes="formHint" TextWrapping="Wrap" />
@@ -185,35 +283,37 @@
             <Border Classes="takeoffHeader">
               <Grid ColumnDefinitions="*,88,44,100,110,16,40">
                 <TextBlock Text="Material" Classes="formLabel" />
-                <TextBlock Grid.Column="1" Text="Qty" Classes="formLabel" TextAlignment="Right" Margin="0,0,10,0" />
-                <TextBlock Grid.Column="2" Text="Unit" Classes="formLabel" />
-                <TextBlock Grid.Column="3" Text="Unit Cost" Classes="formLabel" TextAlignment="Right" Margin="0,0,12,0" />
-                <TextBlock Grid.Column="4" Text="Subtotal" Classes="formLabel" TextAlignment="Right" />
+                <TextBlock Grid.Column="1" Text="Qty" Classes="formLabel" TextAlignment="Center" Margin="0,0,10,0" />
+                <TextBlock Grid.Column="2" Text="Unit" Classes="formLabel" TextAlignment="Center" />
+                <TextBlock Grid.Column="3" Text="Unit Cost" Classes="formLabel" TextAlignment="Center" Margin="0,0,12,0" />
+                <TextBlock Grid.Column="4" Text="Subtotal" Classes="formLabel" TextAlignment="Center" />
               </Grid>
             </Border>
             <ItemsControl ItemsSource="{Binding DoorRows}" ItemTemplate="{StaticResource EditableTakeoffTemplate}" />
             <Border Background="{DynamicResource InsetBrush}" Padding="12,14" Margin="0,16,0,0">
               <StackPanel Spacing="10">
-                <TextBlock Text="Barrel assembly" Classes="formLabel" />
+                <TextBlock Text="Barrel assembly" Classes="categoryTitle" />
                 <TextBlock Text="{Binding SpringSummary}" Classes="formHint" TextWrapping="Wrap" />
                 <Grid ColumnDefinitions="*,100" IsVisible="{Binding NeedsManualSpringSelection}">
                   <ComboBox ItemsSource="{Binding SpringSpecifications}" SelectedItem="{Binding SelectedManualSpring}" PlaceholderText="Select spring specification"
                             HorizontalAlignment="Stretch" Margin="0,0,12,0" AutomationProperties.Name="Panel spring specification">
-                    <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}" TextWrapping="Wrap" /></DataTemplate></ComboBox.ItemTemplate>
+                    <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="SemiBold" /></DataTemplate></ComboBox.ItemTemplate>
                   </ComboBox>
                   <ComboBox Grid.Column="1" ItemsSource="{Binding SpringOptions}" SelectedItem="{Binding SelectedSpringCount}" HorizontalAlignment="Stretch" AutomationProperties.Name="Panel spring count" />
                 </Grid>
               </StackPanel>
             </Border>
+            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource PricedMaterialHeader}" HorizontalContentAlignment="Stretch" />
             <ItemsControl ItemsSource="{Binding BarrelRows}" ItemTemplate="{StaticResource EditableTakeoffTemplate}" />
+            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource CutListTemplate}" HorizontalContentAlignment="Stretch" Margin="0,12,0,0" />
             <Border Background="{DynamicResource InsetBrush}" Padding="12,14" Margin="0,16,0,0" IsVisible="{Binding HasExtraRows}">
-              <TextBlock Text="Extra materials" Classes="formLabel" />
+              <TextBlock Text="Extra materials" Classes="categoryTitle" />
             </Border>
             <ItemsControl ItemsSource="{Binding ExtraRows}" ItemTemplate="{StaticResource EditableTakeoffTemplate}" />
             </StackPanel>
             <StackPanel Spacing="12">
               <Button Content="Restore removed materials" Command="{Binding RestoreMaterialsCommand}" IsVisible="{Binding HasRemovedMaterials}" HorizontalAlignment="Left" />
-              <TextBlock Text="{Binding TakeoffFeedback}" Foreground="{DynamicResource WarningTextBrush}" Classes="formHint" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding TakeoffFeedback}" Height="40" ToolTip.Tip="{Binding TakeoffFeedback}" Foreground="{DynamicResource WarningTextBrush}" Classes="formHint" TextWrapping="Wrap" FontSize="13" FontWeight="SemiBold" />
             </StackPanel>
           </StackPanel>
         </StackPanel>
@@ -223,9 +323,14 @@
   <Grid>
   <Grid RowDefinitions="Auto,*" IsVisible="{Binding !IsReviewOpen}">
     <StackPanel Grid.Row="0" Margin="0,4,0,20" Spacing="12">
-      <Grid ColumnDefinitions="40,20,*,Auto" MinHeight="48">
-        <Button Classes="iconButton" Content="←" Command="{Binding OpenProjectsCommand}" AutomationProperties.Name="Back to projects"
-                HorizontalAlignment="Left" VerticalAlignment="Center" />
+      <Grid ColumnDefinitions="Auto,20,*,Auto" MinHeight="48">
+        <Button Classes="backButton" Command="{Binding OpenProjectsCommand}" AutomationProperties.Name="Back to projects"
+                ToolTip.Tip="Back to projects" HorizontalAlignment="Left" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Path Width="16" Height="16" Stretch="Uniform" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="2" VerticalAlignment="Center" Data="M 9,2 L 3,8 L 9,14 M 3,8 L 16,8" />
+            <TextBlock Text="Back" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
         <Grid Grid.Column="2" ColumnDefinitions="18,12,*" VerticalAlignment="Center">
           <Path Width="17" Height="17" Stretch="Uniform" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.5" Data="M 3,1 L 10,1 L 14,5 L 14,15 L 3,15 Z M 6,8 L 11,8 M 6,11 L 11,11" VerticalAlignment="Center" />
           <TextBlock Grid.Column="2" Text="New Quotation" FontSize="26" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
@@ -275,7 +380,7 @@
               <ComboBox ItemsSource="{Binding Projects.CustomerProjects}" SelectedItem="{Binding Projects.QuotationSelectedProject}"
                         PlaceholderText="Select project" AutomationProperties.Name="Quotation project" HorizontalAlignment="Stretch"
                         SelectionChanged="SelectQuotationProject" IsEnabled="{Binding Projects.HasSelectedCustomer}">
-                <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Value.Name}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
+                <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Value.Name}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" /></DataTemplate></ComboBox.ItemTemplate>
               </ComboBox>
             </StackPanel>
           </Grid>
@@ -293,11 +398,11 @@
               <TextBlock Text="Width (m) *" Classes="formLabel" />
               <StackPanel  Spacing="4">
 
-                <TextBox x:Name="ValidatedField6" validation:InputValidation.Rule="Dimension" Text="{Binding Width, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Enter width" AutomationProperties.Name="Width" />
+                <TextBox x:Name="ValidatedField6" validation:InputValidation.Rule="OpeningWidth" Text="{Binding Width, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Enter width" AutomationProperties.Name="Width" />
 
               <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField6}"
                          IsVisible="{Binding Tag.HasError, ElementName=ValidatedField6}"
-                         Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+                         Foreground="{DynamicResource ErrorTextBrush}" FontSize="13" TextWrapping="Wrap" FontWeight="SemiBold" />
             </StackPanel>
             </StackPanel>
             <StackPanel Grid.Column="2" Spacing="6">
@@ -308,7 +413,7 @@
 
               <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField7}"
                          IsVisible="{Binding Tag.HasError, ElementName=ValidatedField7}"
-                         Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+                         Foreground="{DynamicResource ErrorTextBrush}" FontSize="13" TextWrapping="Wrap" FontWeight="SemiBold" />
             </StackPanel>
             </StackPanel>
             <StackPanel Grid.Column="4" Spacing="6">
@@ -360,36 +465,38 @@
             <Border Classes="takeoffHeader">
               <Grid ColumnDefinitions="*,88,44,100,110,16,40">
                 <TextBlock Text="Material" Classes="formLabel" />
-                <TextBlock Grid.Column="1" Text="Qty" Classes="formLabel" TextAlignment="Right" Margin="0,0,10,0" />
-                <TextBlock Grid.Column="2" Text="Unit" Classes="formLabel" />
-                <TextBlock Grid.Column="3" Text="Unit Cost" Classes="formLabel" TextAlignment="Right" Margin="0,0,12,0" />
-                <TextBlock Grid.Column="4" Text="Subtotal" Classes="formLabel" TextAlignment="Right" />
+                <TextBlock Grid.Column="1" Text="Qty" Classes="formLabel" TextAlignment="Center" Margin="0,0,10,0" />
+                <TextBlock Grid.Column="2" Text="Unit" Classes="formLabel" TextAlignment="Center" />
+                <TextBlock Grid.Column="3" Text="Unit Cost" Classes="formLabel" TextAlignment="Center" Margin="0,0,12,0" />
+                <TextBlock Grid.Column="4" Text="Subtotal" Classes="formLabel" TextAlignment="Center" />
               </Grid>
             </Border>
             <ItemsControl ItemsSource="{Binding DoorRows}" ItemTemplate="{StaticResource EditableTakeoffTemplate}" />
             <Border Background="{DynamicResource TableHeaderBrush}" Padding="12,10" Margin="0,12,0,0">
               <StackPanel Spacing="10">
-                <TextBlock Text="Barrel assembly" Classes="formLabel" />
+                <TextBlock Text="Barrel assembly" Classes="categoryTitle" />
                 <TextBlock Text="{Binding SpringSummary}" Classes="formHint" TextWrapping="Wrap" IsVisible="{Binding HasTakeoffRows}" />
                 <Grid ColumnDefinitions="*,100" IsVisible="{Binding NeedsManualSpringSelection}">
                   <ComboBox ItemsSource="{Binding SpringSpecifications}" SelectedItem="{Binding SelectedManualSpring}"
                             PlaceholderText="Select spring specification" AutomationProperties.Name="Manual spring specification"
                             HorizontalAlignment="Stretch" Margin="0,0,12,0">
-                    <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}" TextWrapping="Wrap" /></DataTemplate></ComboBox.ItemTemplate>
+                    <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}" TextWrapping="Wrap" FontWeight="SemiBold" /></DataTemplate></ComboBox.ItemTemplate>
                   </ComboBox>
                   <ComboBox Grid.Column="1" ItemsSource="{Binding SpringOptions}" SelectedItem="{Binding SelectedSpringCount}"
                             AutomationProperties.Name="Manual spring count" HorizontalAlignment="Stretch" />
                 </Grid>
               </StackPanel>
             </Border>
+            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource PricedMaterialHeader}" HorizontalContentAlignment="Stretch" />
             <ItemsControl ItemsSource="{Binding BarrelRows}" ItemTemplate="{StaticResource EditableTakeoffTemplate}" />
+            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource CutListTemplate}" HorizontalContentAlignment="Stretch" Margin="0,12,0,0" />
             <Border Background="{DynamicResource TableHeaderBrush}" Padding="12,10" Margin="0,12,0,0" IsVisible="{Binding HasExtraRows}">
-              <TextBlock Text="Extra materials" Classes="formLabel" />
+              <TextBlock Text="Extra materials" Classes="categoryTitle" />
             </Border>
             <ItemsControl ItemsSource="{Binding ExtraRows}" ItemTemplate="{StaticResource EditableTakeoffTemplate}" />
             <Button Content="Restore removed materials" Command="{Binding RestoreMaterialsCommand}" IsVisible="{Binding HasRemovedMaterials}"
                     Classes="secondary" HorizontalAlignment="Left" Margin="12,12,0,0" />
-            <TextBlock Text="{Binding TakeoffFeedback}" Classes="formHint" TextWrapping="Wrap" Margin="12,14,12,0" />
+            <TextBlock Text="{Binding TakeoffFeedback}" Height="40" ToolTip.Tip="{Binding TakeoffFeedback}" Classes="formHint" TextWrapping="Wrap" Margin="12,14,12,0" />
           </StackPanel>
         </StackPanel>
       </Border>
@@ -404,7 +511,7 @@
           <StackPanel Spacing="14">
             <Grid ColumnDefinitions="*,Auto">
               <StackPanel Spacing="5" VerticalAlignment="Center">
-                <TextBlock Text="Shared materials" Classes="panelTitle" />
+                <TextBlock Text="Center materials" Classes="panelTitle" />
                 <TextBlock Text="Center guides, center plates &amp; footbolts" Classes="formHint" TextWrapping="Wrap" />
               </StackPanel>
               <Button Grid.Column="1" Content="+ Add material" Click="OpenExtraDialog" />
@@ -412,17 +519,17 @@
             <Border Classes="takeoffHeader">
               <Grid ColumnDefinitions="*,88,44,100,110,16,40">
                 <TextBlock Text="Material" Classes="formLabel" />
-                <TextBlock Grid.Column="1" Text="Qty" Classes="formLabel" TextAlignment="Right" Margin="0,0,10,0" />
-                <TextBlock Grid.Column="2" Text="Unit" Classes="formLabel" />
-                <TextBlock Grid.Column="3" Text="Unit Cost" Classes="formLabel" TextAlignment="Right" Margin="0,0,12,0" />
-                <TextBlock Grid.Column="4" Text="Subtotal" Classes="formLabel" TextAlignment="Right" />
+                <TextBlock Grid.Column="1" Text="Qty" Classes="formLabel" TextAlignment="Center" Margin="0,0,10,0" />
+                <TextBlock Grid.Column="2" Text="Unit" Classes="formLabel" TextAlignment="Center" />
+                <TextBlock Grid.Column="3" Text="Unit Cost" Classes="formLabel" TextAlignment="Center" Margin="0,0,12,0" />
+                <TextBlock Grid.Column="4" Text="Subtotal" Classes="formLabel" TextAlignment="Center" />
               </Grid>
             </Border>
             <ItemsControl ItemsSource="{Binding SharedCenterRows}" ItemTemplate="{StaticResource EditableTakeoffTemplate}" />
-            <TextBlock Text="Shared extra materials" Classes="formLabel" IsVisible="{Binding HasExtraRows}" />
+            <TextBlock Text="Extra materials" Classes="categoryTitle" IsVisible="{Binding HasExtraRows}" />
             <ItemsControl ItemsSource="{Binding ExtraRows}" ItemTemplate="{StaticResource EditableTakeoffTemplate}" />
             <Button Content="Restore removed materials" Command="{Binding RestoreMaterialsCommand}" IsVisible="{Binding HasRemovedMaterials}" HorizontalAlignment="Left" />
-            <TextBlock Text="{Binding TakeoffFeedback}" Classes="formHint" Foreground="{DynamicResource WarningTextBrush}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding TakeoffFeedback}" Height="40" ToolTip.Tip="{Binding TakeoffFeedback}" Classes="formHint" Foreground="{DynamicResource WarningTextBrush}" TextWrapping="Wrap" FontSize="13" FontWeight="SemiBold" />
           </StackPanel>
         </Border>
       </StackPanel>
@@ -436,7 +543,7 @@
       <Border Classes="quotationPanel">
         <StackPanel Spacing="16">
           <StackPanel Orientation="Horizontal" Spacing="9" ><Path Width="17" Height="17" Stretch="Uniform" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.5" Data="M 1,1 L 1,15 L 15,15 M 5,12 L 5,7 M 9,12 L 9,3 M 13,12 L 13,5" VerticalAlignment="Center" /><TextBlock Text="Costs" Classes="panelTitle" /></StackPanel>
-          <TextBlock Text="{Binding TakeoffFeedback}" IsVisible="{Binding !HasPreview}" Foreground="{DynamicResource WarningTextBrush}" Classes="formHint" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding TakeoffFeedback}" Height="40" ToolTip.Tip="{Binding TakeoffFeedback}" Foreground="{DynamicResource WarningTextBrush}" Classes="formHint" TextWrapping="Wrap" FontSize="13" FontWeight="SemiBold" />
           <Grid ColumnDefinitions="*,*,*">
             <StackPanel Spacing="5" Margin="0,0,12,0">
               <TextBlock Text="Labor (PHP)" Classes="formLabel" />
@@ -446,7 +553,7 @@
 
               <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField8}"
                          IsVisible="{Binding Tag.HasError, ElementName=ValidatedField8}"
-                         Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+                         Foreground="{DynamicResource ErrorTextBrush}" FontSize="13" TextWrapping="Wrap" FontWeight="SemiBold" />
             </StackPanel>
             </StackPanel>
             <StackPanel Grid.Column="1" Spacing="5" Margin="0,0,12,0">
@@ -457,7 +564,7 @@
 
               <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField9}"
                          IsVisible="{Binding Tag.HasError, ElementName=ValidatedField9}"
-                         Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+                         Foreground="{DynamicResource ErrorTextBrush}" FontSize="13" TextWrapping="Wrap" FontWeight="SemiBold" />
             </StackPanel>
             </StackPanel>
             <StackPanel Grid.Column="2" Spacing="5">
@@ -468,7 +575,7 @@
 
               <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField10}"
                          IsVisible="{Binding Tag.HasError, ElementName=ValidatedField10}"
-                         Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+                         Foreground="{DynamicResource ErrorTextBrush}" FontSize="13" TextWrapping="Wrap" FontWeight="SemiBold" />
             </StackPanel>
             </StackPanel>
           </Grid>
@@ -491,7 +598,7 @@
             </StackPanel>
             <Border Grid.Column="4" Background="{DynamicResource SelectedBrush}" CornerRadius="6" Padding="14">
               <StackPanel Spacing="6">
-                <TextBlock Text="Calculated total" FontSize="12" Foreground="{DynamicResource AccentTextBrush}" />
+                <TextBlock Text="Calculated total" FontSize="14" Foreground="{DynamicResource AccentTextBrush}" />
                 <TextBlock Text="{Binding PreviewGrandTotal}" FontSize="21" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" TextWrapping="Wrap" />
               </StackPanel>
             </Border>
@@ -505,14 +612,14 @@
 
               <TextBlock Text="{Binding Tag.Error, ElementName=ValidatedField11}"
                          IsVisible="{Binding Tag.HasError, ElementName=ValidatedField11}"
-                         Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+                         Foreground="{DynamicResource ErrorTextBrush}" FontSize="13" TextWrapping="Wrap" FontWeight="SemiBold" />
             </StackPanel>
             </StackPanel>
             <StackPanel Grid.Column="1" Spacing="5">
               <TextBlock Text="Change / discount reason" Classes="formLabel" />
               <StackPanel Spacing="4">
                 <TextBox x:Name="ChangeReasonInput" validation:InputValidation.Rule="ChangeReason" Text="{Binding ChangeReason, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="250" AutomationProperties.Name="Quotation change or discount reason" />
-                <TextBlock Text="{Binding Tag.Error, ElementName=ChangeReasonInput}" IsVisible="{Binding Tag.HasError, ElementName=ChangeReasonInput}" Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Tag.Error, ElementName=ChangeReasonInput}" IsVisible="{Binding Tag.HasError, ElementName=ChangeReasonInput}" Foreground="{DynamicResource ErrorTextBrush}" FontSize="13" TextWrapping="Wrap" FontWeight="SemiBold" />
               </StackPanel>
             </StackPanel>
           </Grid>
@@ -552,7 +659,7 @@
       <TextBlock Grid.Column="2" Text="Review Quotation" FontSize="26" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
       <Button Grid.Column="3" Content="Save quotation" Click="ConfirmFinalizeQuotation" IsEnabled="{Binding CanFinalize}" Classes="primary" Margin="20,0,0,0" VerticalAlignment="Center" />
     </Grid>
-    <ScrollViewer Grid.Row="1" x:Name="ReviewScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <ScrollViewer Grid.Row="1" x:Name="ReviewScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" ScrollChanged="OnReviewScrolled">
       <StackPanel Margin="0,0,12,24">
       <Border Classes="quotationPanel">
         <StackPanel Spacing="20">
@@ -573,46 +680,51 @@
             </StackPanel>
           </Border>
 
-          <Border Background="{DynamicResource WarmSurfaceBrush}" CornerRadius="4" Padding="12" IsVisible="{Binding HasTemporaryPrices}">
-            <TextBlock Text="Includes sample prices. Update them when company prices are available."
-                       Classes="formHint" TextWrapping="Wrap" Foreground="{DynamicResource AccentTextBrush}" />
-          </Border>
-
-          <StackPanel Spacing="10">
-            <TextBlock Text="Material breakdown" Classes="formLabel" />
-            <ScrollViewer MaxHeight="320" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+          <Grid x:Name="ReviewColumns" ColumnDefinitions="*,24,360" RowDefinitions="Auto" SizeChanged="ArrangeReviewColumns">
+          <StackPanel Grid.Column="0" Spacing="14" VerticalAlignment="Top">
+            <TextBlock Text="Material breakdown" FontSize="17" FontWeight="SemiBold" />
               <StackPanel Spacing="0">
                 <Border Classes="takeoffHeader">
-                  <Grid ColumnDefinitions="*,110,120,130">
+                  <Grid ColumnDefinitions="*,180,70,110,110,110">
                     <TextBlock Text="Material" Classes="formLabel" />
-                    <TextBlock Grid.Column="1" Text="Quantity" Classes="formLabel" TextAlignment="Right" />
-                    <TextBlock Grid.Column="2" Text="Unit price" Classes="formLabel" TextAlignment="Right" />
-                    <TextBlock Grid.Column="3" Text="Amount" Classes="formLabel" TextAlignment="Right" />
+                    <TextBlock Grid.Column="1" Text="Measurement" Classes="formLabel" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0" />
+                    <TextBlock Grid.Column="2" Text="Qty" Classes="formLabel" TextAlignment="Center" Margin="0,0,12,0" />
+                    <TextBlock Grid.Column="3" Text="Total length" Classes="formLabel" TextAlignment="Center" Margin="0,0,12,0" />
+                    <TextBlock Grid.Column="4" Text="Unit price" Classes="formLabel" TextAlignment="Center" Margin="0,0,12,0" />
+                    <TextBlock Grid.Column="5" Text="Amount" Classes="formLabel" TextAlignment="Center" />
                   </Grid>
                 </Border>
                 <ItemsControl ItemsSource="{Binding PreviewLines}" ItemTemplate="{StaticResource CostRowTemplate}" />
               </StackPanel>
-            </ScrollViewer>
           </StackPanel>
 
-          <Border Classes="panelInset" Width="360" HorizontalAlignment="Right">
-            <StackPanel Spacing="12">
-              <TextBlock Text="Cost summary" Classes="formLabel" />
-              <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Materials" Classes="formHint" /><TextBlock Grid.Column="1" Text="{Binding PreviewMaterialTotal}" FontWeight="SemiBold" /></Grid>
-              <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Material markup" Classes="formHint" /><TextBlock Grid.Column="1" Text="{Binding PreviewMarkupTotal}" FontWeight="SemiBold" /></Grid>
-              <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Labor" Classes="formHint" /><TextBlock Grid.Column="1" Text="{Binding PreviewLaborTotal}" FontWeight="SemiBold" /></Grid>
-              <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Other expenses" Classes="formHint" /><TextBlock Grid.Column="1" Text="{Binding PreviewExpensesTotal}" FontWeight="SemiBold" /></Grid>
-              <Border Height="1" Background="{DynamicResource SeparatorBrush}" />
-              <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Calculated total" Classes="formLabel" /><TextBlock Grid.Column="1" Text="{Binding PreviewGrandTotal}" FontWeight="SemiBold" /></Grid>
-              <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Discount" Classes="formHint" /><TextBlock Grid.Column="1" Text="{Binding PreviewDiscountTotal}" FontWeight="SemiBold" /></Grid>
-              <Border Background="{DynamicResource SelectedBrush}" CornerRadius="4" Padding="14" Margin="0,4,0,0">
-                <StackPanel Spacing="6">
-                  <TextBlock Text="Final price" Classes="formLabel" />
-                  <TextBlock Text="{Binding PreviewFinalTotal}" FontSize="23" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" TextWrapping="Wrap" />
-                </StackPanel>
+          <Border x:Name="ReviewCostSummary" Grid.Column="2" Classes="panelInset" Padding="20" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" VerticalAlignment="Top" SizeChanged="OnReviewSummarySizeChanged">
+            <StackPanel Spacing="18">
+              <TextBlock Text="Cost summary" FontSize="17" FontWeight="SemiBold" />
+              <Grid ColumnDefinitions="*,20,Auto" RowDefinitions="Auto,12,Auto,12,Auto,12,Auto,16,Auto,16,Auto,12,Auto">
+                <TextBlock Text="Materials" Classes="formHint" />
+                <TextBlock Grid.Column="2" Text="{Binding PreviewMaterialTotal}" FontWeight="SemiBold" TextAlignment="Right" />
+                <TextBlock Grid.Row="2" Text="Material markup" Classes="formHint" />
+                <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding PreviewMarkupTotal}" FontWeight="SemiBold" TextAlignment="Right" />
+                <TextBlock Grid.Row="4" Text="Labor" Classes="formHint" />
+                <TextBlock Grid.Row="4" Grid.Column="2" Text="{Binding PreviewLaborTotal}" FontWeight="SemiBold" TextAlignment="Right" />
+                <TextBlock Grid.Row="6" Text="Other expenses" Classes="formHint" />
+                <TextBlock Grid.Row="6" Grid.Column="2" Text="{Binding PreviewExpensesTotal}" FontWeight="SemiBold" TextAlignment="Right" />
+                <Border Grid.Row="8" Grid.ColumnSpan="3" Height="1" Background="{DynamicResource SeparatorBrush}" />
+                <TextBlock Grid.Row="10" Text="Calculated total" Classes="formLabel" />
+                <TextBlock Grid.Row="10" Grid.Column="2" Text="{Binding PreviewGrandTotal}" FontWeight="SemiBold" TextAlignment="Right" />
+                <TextBlock Grid.Row="12" Text="Discount" Classes="formHint" />
+                <TextBlock Grid.Row="12" Grid.Column="2" Text="{Binding PreviewDiscountTotal}" FontWeight="SemiBold" TextAlignment="Right" />
+              </Grid>
+              <Border BorderBrush="{DynamicResource AccentBorderBrush}" BorderThickness="0,1,0,0" Padding="0,16,0,0">
+                <Grid ColumnDefinitions="Auto,16,*">
+                  <TextBlock Text="Final price" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="2" Text="{Binding PreviewFinalTotal}" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}" TextAlignment="Right" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </Grid>
               </Border>
             </StackPanel>
           </Border>
+          </Grid>
 
         </StackPanel>
       </Border>

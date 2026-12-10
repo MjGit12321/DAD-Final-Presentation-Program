@@ -77,8 +77,10 @@ public partial class MaterialCatalogViewModel(MainViewModel workspace) : Observa
             SelectedMaterial = null;
     }
 
-    partial void OnSelectedMaterialChanged(Choice<Material>? value) => UnitPrice =
-        value?.Value.UnitPriceCents is long cents ? (cents / 100m).ToString("0.00") : "";
+    partial void OnSelectedMaterialChanged(Choice<Material>? value)
+    {
+        UnitPrice = value?.Value.UnitPriceCents is long cents ? (cents / 100m).ToString("0.00") : "";
+    }
 
     [RelayCommand]
     private Task SavePriceAsync() => workspace.RunAsync(async () =>
@@ -113,7 +115,7 @@ public partial class MaterialCatalogViewModel(MainViewModel workspace) : Observa
             .Select(MaterialCodes.CategoryOf).Where(c => c.Length <= 16).OrderBy(c => c))
             .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         Materials = codeCatalog.Where(m => m.Code is not ("CURTAIN" or "HARDWARE" or "GUIDE" or "SPRING")).Select(m => new Choice<Material>(m,
-            $"{m.Name} ({m.Unit}) • {(m.UnitPriceCents is long cents ? Money.Format(cents) : "price needed")}{(m.IsPlaceholderPrice ? " (sample price)" : "")}")).ToArray();
+            $"{m.Name} ({m.Unit}){(BarrelStockPlanner.IsStock(m) ? " · 6 m" : "")} • {(m.UnitPriceCents is long cents ? Money.Format(cents) : "price needed")}")).ToArray();
         SelectedMaterial = FilteredMaterials.FirstOrDefault(m => m.Value.Id == materialId);
         workspace.Estimates.ExtraMaterial = Materials.FirstOrDefault(m => m.Value.Id == extraId);
         workspace.Estimates.RefreshSlatRate();

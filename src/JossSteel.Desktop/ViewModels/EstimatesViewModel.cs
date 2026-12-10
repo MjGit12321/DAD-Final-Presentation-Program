@@ -6,7 +6,15 @@ using JossSteel.Domain;
 
 namespace JossSteel.Desktop.ViewModels;
 
-public sealed record CostRow(string Material, string Quantity, string UnitPrice, string Amount);
+public sealed record CostRow(string Material, string Quantity, string UnitPrice, string Amount,
+    string Measurement = "—", string PieceQuantity = "—", string TotalMeasurement = "—", string CutDetails = "", string SectionHeading = "")
+{
+    public bool HasCutDetails => CutDetails.Length > 0;
+    public bool HasSectionHeading => SectionHeading.Length > 0;
+    internal static string PanelHeading(Estimate estimate, EstimateLine line, HashSet<int> shownPanels) =>
+        !shownPanels.Add(line.PanelNumber) ? "" : estimate.PanelCount <= 1 ? "Panel 1"
+        : line.PanelNumber == 0 ? "Common materials" : $"Panel {line.PanelNumber}";
+}
 
 public partial class EstimatesViewModel(MainViewModel workspace, bool isPanelChild = false) : ObservableObject
 {
@@ -38,11 +46,15 @@ public partial class EstimatesViewModel(MainViewModel workspace, bool isPanelChi
     private readonly HashSet<string> excludedMaterials = new(StringComparer.Ordinal);
     public bool HasRemovedMaterials => excludedMaterials.Count > 0;
     public IReadOnlyList<TakeoffRow> DoorRows => TakeoffRows.Where(r => !r.IsBarrel && !r.IsExtra).ToArray();
-    public IReadOnlyList<TakeoffRow> BarrelRows => TakeoffRows.Where(r => r.IsBarrel).ToArray();
-    public IReadOnlyList<TakeoffRow> ExtraRows => TakeoffRows.Where(r => r.IsExtra).ToArray();
-    public bool HasExtraRows => TakeoffRows.Any(r => r.IsExtra);
-    public bool HasTemporaryPrices => TakeoffRows.Any(r => r.IsPlaceholderPrice) ||
-        (HasMultiplePanels && PanelEditors.Any(p => p.Draft.HasTemporaryPrices));
+    public IReadOnlyList<TakeoffRow> BarrelRows => TakeoffRows.Where(r => r.IsBarrel && !r.IsPooledStockRequirement).ToArray();
+    public IReadOnlyList<TakeoffRow> CutRows => TakeoffRows.Where(r => r.IsPooledStockRequirement).ToArray();
+    public bool HasCutRows => CutRows.Count > 0;
+    public IReadOnlyList<TakeoffRow> ExtraRows => TakeoffRows.Where(r => r.IsExtra && !r.IsPooledStockRequirement).ToArray();
+    public bool HasExtraRows => ExtraRows.Count > 0;
+    public bool HasTemporaryPrices => reviewedEstimate is { } priced
+        ? priced.Lines.Any(l => Catalog.AllMaterials.Any(m => m.Id == l.MaterialId && m.IsPlaceholderPrice))
+        : TakeoffRows.Any(r => r.IsPlaceholderPrice && !r.IsPooledStockRequirement) ||
+            (HasMultiplePanels && PanelEditors.Any(p => p.Draft.HasTemporaryPrices));
     private decimal AutomaticGuideLengthFeet
     {
         get
@@ -98,15 +110,15 @@ public partial class EstimatesViewModel(MainViewModel workspace, bool isPanelChi
     [ObservableProperty] private SpringSpecification? selectedManualSpring;
     [ObservableProperty] private string labor = "0";
     [ObservableProperty] private string expenses = "0";
-    [ObservableProperty] private string markup = "0";
+    [ObservableProperty] private string markup = "10";
     [ObservableProperty] private string quantity = "1";
     [ObservableProperty] private string estimateSummary = "";
     [ObservableProperty] private string savedEstimateSummary = "";
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasTakeoffRows), nameof(DoorRows), nameof(BarrelRows), nameof(ExtraRows), nameof(HasExtraRows), nameof(HasTemporaryPrices))] private IReadOnlyList<TakeoffRow> takeoffRows = [];
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasTakeoffRows), nameof(DoorRows), nameof(BarrelRows), nameof(CutRows), nameof(HasCutRows), nameof(ExtraRows), nameof(HasExtraRows), nameof(HasTemporaryPrices))] private IReadOnlyList<TakeoffRow> takeoffRows = [];
     [ObservableProperty] private string takeoffFeedback = "Enter height and width.";
     public bool HasTakeoffRows => TakeoffRows.Count > 0;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasPreview), nameof(PreviewMaterialTotal), nameof(PreviewLaborTotal),
-        nameof(PreviewExpensesTotal), nameof(PreviewMarkupTotal), nameof(PreviewGrandTotal), nameof(PreviewDiscountTotal), nameof(PreviewFinalTotal), nameof(CanFinalize), nameof(ReviewMeasurements))]
+        nameof(PreviewExpensesTotal), nameof(PreviewMarkupTotal), nameof(PreviewGrandTotal), nameof(PreviewDiscountTotal), nameof(PreviewFinalTotal), nameof(CanFinalize), nameof(ReviewMeasurements), nameof(HasTemporaryPrices))]
     private IReadOnlyList<CostRow> previewLines = [];
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasSavedEstimate))] private IReadOnlyList<CostRow> savedLines = [];
     [ObservableProperty, NotifyPropertyChangedFor(nameof(EstimateCount))] private IReadOnlyList<Choice<Estimate>> estimates = [];
@@ -121,7 +133,13 @@ public partial class EstimatesViewModel(MainViewModel workspace, bool isPanelChi
     }
 
     partial void OnHeightChanged(string value) => RebuildTakeoff(resetStandardQuantities: true);
-    partial void OnWidthChanged(string value) => RebuildTakeoff(resetStandardQuantities: true);
+    partial void OnWidthChanged(string value)
+    {
+        if (HasMultiplePanels && !resettingDraft && !changingPanels)
+            ResizePanelsForOpeningWidth();
+        else
+            RebuildTakeoff(resetStandardQuantities: true);
+    }
     partial void OnSelectedSlatThicknessChanged(decimal value) => RebuildTakeoff();
     partial void OnSelectedSlatColorChanged(string value) => RebuildTakeoff();
     partial void OnSelectedSidePlateInchesChanged(int value)
@@ -205,7 +223,7 @@ public partial class EstimatesViewModel(MainViewModel workspace, bool isPanelChi
             var material = Catalog.AllMaterials.FirstOrDefault(m => m.Id == item.MaterialId) ??
                 new Material { Id = item.MaterialId, Name = "Extra material (missing from catalog)" };
             var quantity = previous.TryGetValue(extraKeys[i], out var old) ? old.Quantity : item.Quantity.ToString("0.###");
-            rows.Add(new TakeoffRow(this, extraKeys[i], material, quantity, i));
+            rows.Add(new TakeoffRow(this, extraKeys[i], material, quantity, i, cutLengthMetres: item.CutLengthMetres));
         }
         TakeoffRows = rows;
         OnPropertyChanged(nameof(NeedsManualSpringSelection));
@@ -219,7 +237,7 @@ public partial class EstimatesViewModel(MainViewModel workspace, bool isPanelChi
             return;
         if (row.ExtraIndex is int index && row.TryQuantity(out var quantity))
         {
-            extraItems[index] = new ExtraMaterial(row.MaterialId, quantity);
+            extraItems[index] = new ExtraMaterial(row.MaterialId, quantity, row.ExtraCutLengthMetres);
             ExtraDescriptions[index] = $"{index + 1}. {row.Name} — {quantity:0.###} {row.Unit}";
         }
         RefreshDraftPreview();
@@ -233,7 +251,8 @@ public partial class EstimatesViewModel(MainViewModel workspace, bool isPanelChi
         try
         {
             var input = Input();
-            reviewedEstimate = workspace.Service.PreviewEstimateDraft(input, Catalog.AllMaterials);
+            reviewedEstimate = IsPanelChild ? workspace.Service.PreviewPanelDraft(input, Catalog.AllMaterials)
+                : workspace.Service.PreviewEstimateDraft(input, Catalog.AllMaterials);
             EstimateSummary = Summary(reviewedEstimate);
             PreviewLines = Lines(reviewedEstimate);
             OnPropertyChanged(nameof(HasPreview));
@@ -246,6 +265,25 @@ public partial class EstimatesViewModel(MainViewModel workspace, bool isPanelChi
         }
         PanelPreviewChanged?.Invoke();
     }
+
+    internal Task ApplyBomEditAsync(TakeoffRow row) => workspace.RunAsync(() =>
+    {
+        if (!TakeoffRows.Contains(row)) throw new BusinessRuleException("Select a current material row.");
+        decimal? cutLength = row.ExtraCutLengthMetres;
+        if (row.HasExtraCutLength)
+        {
+            cutLength = MainViewModel.Number(row.PendingCutLength, "Cut length");
+            if (cutLength is < 0.1m or > 6m || decimal.Round(cutLength.Value, 3) != cutLength.Value)
+                throw new BusinessRuleException("Use a cut length of 0.1–6 m with at most three decimal places.");
+        }
+        row.Quantity = row.PendingQuantity;
+        if (row.ExtraIndex is int index && row.HasExtraCutLength && row.TryQuantity(out var quantity))
+        {
+            extraItems[index] = new ExtraMaterial(row.MaterialId, quantity, cutLength);
+            RebuildTakeoff();
+        }
+        return Task.CompletedTask;
+    });
 
     [RelayCommand]
     private void OpenProjects() => workspace.ActiveTab = 2;
@@ -264,7 +302,16 @@ public partial class EstimatesViewModel(MainViewModel workspace, bool isPanelChi
         var quantity = MainViewModel.Number(Quantity, "Quantity");
         if (quantity is <= 0 or > 10_000 || decimal.Round(quantity, 3) != quantity)
             throw new BusinessRuleException("Enter a quantity from 0.001 to 10,000 with at most three decimal places.");
-        extraItems.Add(new ExtraMaterial(material.Id, quantity));
+        decimal? cutLength = null;
+        if (BarrelStockPlanner.IsStock(material) && decimal.Truncate(quantity) != quantity)
+            throw new BusinessRuleException("Enter a whole number of stock or cut pieces.");
+        if (UsesStockCutLength)
+        {
+            cutLength = MainViewModel.Number(ExtraCutLength, "Cut length");
+            if (cutLength is < 0.1m or > 6m || decimal.Round(cutLength.Value, 3) != cutLength.Value)
+                throw new BusinessRuleException("Cut length must be 0.1–6 m with at most three decimal places.");
+        }
+        extraItems.Add(new ExtraMaterial(material.Id, quantity, cutLength));
         extraKeys.Add($"EXTRA-{++nextExtraKey}");
         ExtraDescriptions.Add($"{extraItems.Count}. {material.Name} — {quantity:0.###} {material.Unit}");
         RebuildTakeoff();
@@ -361,7 +408,8 @@ public partial class EstimatesViewModel(MainViewModel workspace, bool isPanelChi
         SelectedManualSpring = null;
         excludedMaterials.Clear();
         OnPropertyChanged(nameof(HasRemovedMaterials));
-        Labor = Expenses = Markup = "0";
+        Labor = Expenses = "0";
+        Markup = "10";
         Quantity = "1";
         ExtraMaterial = null;
         SelectedExtra = null;
@@ -394,6 +442,8 @@ public partial class EstimatesViewModel(MainViewModel workspace, bool isPanelChi
     private EstimateInput Input()
     {
         if (HasMultiplePanels) return MultiPanelInput();
+        if (IsPanelChild && MaximumPanelWidth is { } maximum && MainViewModel.Number(Width, "Panel width") > maximum)
+            throw new BusinessRuleException("Panel width must leave at least 0.1 m for every other panel within the project width.");
         if (!excludedMaterials.Contains("SPRING") || !excludedMaterials.Contains("ROLLER"))
             _ = SpringMatrix.Resolve(MainViewModel.Number(Height, "Height"), MainViewModel.Number(Width, "Width"),
                 SelectedManualSpring?.Code, SelectedSpringCount);
@@ -412,7 +462,7 @@ public partial class EstimatesViewModel(MainViewModel workspace, bool isPanelChi
             else if (row.IsSlat)
                 slatCount = (int)MainViewModel.Number(row.Quantity, "Slat count");
             if (row.IsExtra)
-                extras.Add(new ExtraMaterial(row.MaterialId, quantity));
+                extras.Add(new ExtraMaterial(row.MaterialId, quantity, row.ExtraCutLengthMetres));
             else
                 quantities.Add(new MaterialQuantityOverride(row.Code, quantity));
         }
@@ -429,7 +479,5 @@ public partial class EstimatesViewModel(MainViewModel workspace, bool isPanelChi
         $"Materials {Money.Format(e.Lines.Sum(l => l.TotalCents))}  •  Labor {Money.Format(e.LaborCents)}  •  " +
         $"Expenses {Money.Format(e.ExpensesCents)}  •  Markup {Money.Format(e.MarkupCents)}  •  Total {Money.Format(e.TotalCents)}";
 
-    private static CostRow[] Lines(Estimate e) => e.Lines.Select(l => new CostRow(
-        $"{PanelMaterials.LineName(e, l)}{(l.IsExtra ? " (extra)" : "")}", $"{l.Quantity:0.###} {l.Unit}",
-        Money.Format(l.UnitPriceCents), Money.Format(l.TotalCents))).ToArray();
+    private CostRow[] Lines(Estimate estimate) => ReviewMaterialRows(estimate);
 }

@@ -22,7 +22,8 @@
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
     </Style>
     <Style Selector="TextBlock.caption">
-      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="Medium" />
       <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
     </Style>
     <Style Selector="TextBlock.metric">
@@ -31,7 +32,7 @@
       <Setter Property="Foreground" Value="{DynamicResource MetricTextBrush}" />
     </Style>
     <Style Selector="TextBlock.section">
-      <Setter Property="FontSize" Value="19" />
+      <Setter Property="FontSize" Value="20" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
     </Style>

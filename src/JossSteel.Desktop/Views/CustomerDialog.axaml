@@ -21,7 +21,7 @@
                    Text="{Binding CustomerName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Enter customer name"
                    MaxLength="120" MinHeight="40" FontSize="13" AutomationProperties.Name="New customer name" />
           <TextBlock Text="{Binding Tag.Error, ElementName=CustomerNameInput}" IsVisible="{Binding Tag.HasError, ElementName=CustomerNameInput}"
-                     Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+                     Foreground="{DynamicResource ErrorTextBrush}" FontSize="13" TextWrapping="Wrap" FontWeight="SemiBold" />
         </StackPanel>
         <StackPanel Spacing="6">
           <TextBlock Text="Phone (optional)" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" />
@@ -29,7 +29,7 @@
                    Text="{Binding CustomerPhoneNumber, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Enter phone number"
                    MaxLength="40" MinHeight="40" FontSize="13" AutomationProperties.Name="Customer phone number" />
           <TextBlock Text="{Binding Tag.Error, ElementName=CustomerPhoneInput}" IsVisible="{Binding Tag.HasError, ElementName=CustomerPhoneInput}"
-                     Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+                     Foreground="{DynamicResource ErrorTextBrush}" FontSize="13" TextWrapping="Wrap" FontWeight="SemiBold" />
         </StackPanel>
         <StackPanel Spacing="6">
           <TextBlock Text="Email (optional)" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" />
@@ -37,10 +37,10 @@
                    Text="{Binding CustomerEmail, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Enter email address"
                    MaxLength="254" MinHeight="40" FontSize="13" AutomationProperties.Name="Customer email" />
           <TextBlock Text="{Binding Tag.Error, ElementName=CustomerEmailInput}" IsVisible="{Binding Tag.HasError, ElementName=CustomerEmailInput}"
-                     Foreground="{DynamicResource ErrorTextBrush}" FontSize="11" TextWrapping="Wrap" />
+                     Foreground="{DynamicResource ErrorTextBrush}" FontSize="13" TextWrapping="Wrap" FontWeight="SemiBold" />
         </StackPanel>
         <TextBlock x:Name="CustomerOperationError" Text="{Binding Workspace.Status}" IsVisible="False"
-                   Foreground="{DynamicResource ErrorTextBrush}" FontSize="12" TextWrapping="Wrap" AutomationProperties.Name="Customer save error" />
+                   Foreground="{DynamicResource ErrorTextBrush}" FontSize="13" TextWrapping="Wrap" AutomationProperties.Name="Customer save error" FontWeight="SemiBold" />
       </StackPanel>
     </ScrollViewer>
     <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="12" Margin="0,20,0,0" IsEnabled="{Binding !Workspace.Busy}">

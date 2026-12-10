@@ -19,7 +19,7 @@ public interface ISteelStore
     Task DeleteCustomerAsync(Customer expected);
     Task<int> AddProjectAsync(Project project);
     Task<List<Material>> MaterialsAsync();
-    Task SetPriceAsync(int id, long price);
+    Task SetPriceAsync(int id, long price, bool? isSixMetreStock = null);
     Task<int> AddMaterialAsync(Material material);
     Task<int> AddMaterialInCategoryAsync(string categoryInput, Material material);
     Task<bool> ProjectExistsAsync(int projectId);

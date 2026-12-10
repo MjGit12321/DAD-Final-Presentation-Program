@@ -6,6 +6,7 @@ using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.ComponentModel;
 using JossSteel.Desktop.ViewModels;
+using JossSteel.Application;
 
 namespace JossSteel.Desktop.Validation;
 
@@ -106,6 +107,8 @@ public sealed class InputValidation : AvaloniaObject
     {
         if (rule == "Address") return text.Length <= 250 ? null : "Use at most 250 characters.";
         if (rule == "Company") return text.Length <= 120 ? null : "Use at most 120 characters.";
+        if (rule == "MaterialUnit")
+            return text.Length is > 0 and <= 20 ? null : "Enter a unit (up to 20 characters).";
         if (rule == "ChangeReason" && context is EstimatesViewModel draft && !draft.RequiresChangeReason && text.Length == 0)
             return null;
         if (text.Length == 0) return "This field is required.";
@@ -132,8 +135,21 @@ public sealed class InputValidation : AvaloniaObject
                 return "Enter a valid discount within the quotation total, with up to 2 decimal places.";
             return null;
         }
+        if (rule is "PanelWidth" or "OpeningWidth")
+        {
+            if (value is < 0.1m or > 100m || decimal.Round(value, 3) != value)
+                return "Use 0.1–100 metres, with up to 3 decimal places.";
+            if (rule == "PanelWidth" && context is EstimatesViewModel { MaximumPanelWidth: { } maximum } && value > maximum)
+                return maximum < 0.1m ? "Increase the project width to fit all panels."
+                    : $"Use at most {maximum:0.###} m to leave room for the other panels.";
+            if (rule == "OpeningWidth" && context is EstimatesViewModel { HasMultiplePanels: true } opening && value < opening.PanelCount * 0.1m)
+                return $"Use at least {opening.PanelCount * 0.1m:0.###} m for {opening.PanelCount} panels.";
+            return null;
+        }
         return rule switch
         {
+            "StockCut" => value is >= 0.1m and <= 6m && decimal.Round(value, 3) == value
+                ? null : "Use a cut length of 0.1–6 m, with up to 3 decimal places.",
             "Dimension" => value is >= 0.1m and <= 100m && decimal.Round(value, 3) == value
                 ? null : "Use 0.1–100 metres, with up to 3 decimal places.",
             "Money" => value is >= 0 and <= 10_000_000 && decimal.Round(value, 2) == value
@@ -141,15 +157,16 @@ public sealed class InputValidation : AvaloniaObject
             "Percent" => value is >= 0 and <= 100 && decimal.Round(value, 2) == value
                 ? null : "Use 0–100%, with up to 2 decimal places.",
             "Takeoff" => QuantityError(value, context as TakeoffRow),
-            "Quantity" => value is >= 0.001m and <= 10_000 && decimal.Round(value, 3) == value
-                ? null : "Use 0.001–10,000, with up to 3 decimal places.",
+            "Quantity" => context is EstimatesViewModel { ExtraMaterial: { } selected } && BarrelStockPlanner.IsStock(selected.Value)
+                ? value is >= 1 and <= 10_000 && decimal.Truncate(value) == value ? null : "Use a whole number of pieces from 1 to 10,000."
+                : value is >= 0.001m and <= 10_000 && decimal.Round(value, 3) == value ? null : "Use 0.001–10,000, with up to 3 decimal places.",
             _ => null
         };
     }
 
     private static string? QuantityError(decimal value, TakeoffRow? row)
     {
-        if (row?.IsSlat == true && value > 0 && row.Draft.SlatLengthMetres > 0 && value > 200_000 / row.Draft.SlatLengthMetres)
+        if (row?.IsSlat == true && value > 0 && row.CutLengthMetres > 0 && value > 200_000 / row.CutLengthMetres)
             return "The total slat length must not exceed 200,000 metres.";
         var whole = row is { IsSlat: true } || row?.IsPieceCount == true;
         var decimals = whole ? 0 : row?.Code == "BOTTOM" ? 1 : 3;

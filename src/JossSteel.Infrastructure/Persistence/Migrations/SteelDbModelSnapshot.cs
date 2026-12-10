@@ -151,6 +151,9 @@ namespace JossSteel.Core.Persistence.Migrations
                     b.Property<bool>("IsExtra")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsStockPurchase")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("MaterialId")
                         .HasColumnType("INTEGER");
 
@@ -207,6 +210,9 @@ namespace JossSteel.Core.Persistence.Migrations
                     b.Property<long?>("UnitPriceCents")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsSixMetreStock")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("IsPlaceholderPrice")
                         .HasColumnType("INTEGER");
 
@@ -222,6 +228,7 @@ namespace JossSteel.Core.Persistence.Migrations
                         {
                             Id = 1,
                             IsPlaceholderPrice = false,
+                            IsSixMetreStock = false,
                             Code = "CURTAIN",
                             Name = "Steel curtain",
                             Unit = "m²"
@@ -230,6 +237,7 @@ namespace JossSteel.Core.Persistence.Migrations
                         {
                             Id = 2,
                             IsPlaceholderPrice = false,
+                            IsSixMetreStock = false,
                             Code = "GUIDE",
                             Name = "Side guide",
                             Unit = "m"
@@ -238,6 +246,7 @@ namespace JossSteel.Core.Persistence.Migrations
                         {
                             Id = 3,
                             IsPlaceholderPrice = false,
+                            IsSixMetreStock = false,
                             Code = "BOTTOM",
                             Name = "Bottom bar",
                             Unit = "ft"
@@ -246,6 +255,7 @@ namespace JossSteel.Core.Persistence.Migrations
                         {
                             Id = 4,
                             IsPlaceholderPrice = false,
+                            IsSixMetreStock = false,
                             Code = "HARDWARE",
                             Name = "Manual hardware",
                             Unit = "set"
@@ -254,6 +264,7 @@ namespace JossSteel.Core.Persistence.Migrations
                         {
                             Id = 5,
                             IsPlaceholderPrice = false,
+                            IsSixMetreStock = false,
                             Code = "LOCK",
                             Name = "Additional lock",
                             Unit = "pc"
