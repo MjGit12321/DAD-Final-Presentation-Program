@@ -43,15 +43,14 @@ public sealed class SampleWorkspace(IDbContextFactory<SteelDb> factory, Estimate
         await db.SaveChangesAsync();
 
         var now = clock.GetUtcNow().UtcDateTime;
-        var lockId = catalog.Single(m => m.Code == "LOCK").Id;
         // Sample-only counts, not automatic company estimation rules.
         MaterialQuantityOverride[] demoParts =
             [new("SIDE-PLATE", 2)];
         var inputs = new[]
         {
-            new EstimateInput(projects[0].Id, 2.4m, 3m, 3700, 650, 15, [new ExtraMaterial(lockId, 1)], QuantityOverrides: demoParts),
+            new EstimateInput(projects[0].Id, 2.4m, 3m, 3700, 650, 15, [], QuantityOverrides: demoParts),
             new EstimateInput(projects[1].Id, 2.1m, 1.8m, 2400, 400, 12, [], QuantityOverrides: demoParts),
-            new EstimateInput(projects[2].Id, 3m, 3.6m, 4600, 850, 18, [new ExtraMaterial(lockId, 2)],
+            new EstimateInput(projects[2].Id, 3m, 3.6m, 4600, 850, 18, [],
                 QuantityOverrides: demoParts, SpringCount: 2, ManualSpringCode: "SPRING-H")
         };
         var estimates = inputs.Select(input => calculator.Calculate(input, catalog)).ToArray();

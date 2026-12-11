@@ -114,7 +114,7 @@ public partial class MaterialCatalogViewModel(MainViewModel workspace) : Observa
             .Where(m => m.Code is not ("CURTAIN" or "HARDWARE" or "LOCK"))
             .Select(MaterialCodes.CategoryOf).Where(c => c.Length <= 16).OrderBy(c => c))
             .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        Materials = codeCatalog.Where(m => m.Code is not ("CURTAIN" or "HARDWARE" or "GUIDE" or "SPRING")).Select(m => new Choice<Material>(m,
+        Materials = codeCatalog.Where(m => m.Code is not ("CURTAIN" or "HARDWARE" or "GUIDE" or "SPRING" or "LOCK")).Select(m => new Choice<Material>(m,
             $"{m.Name} ({m.Unit}){(BarrelStockPlanner.IsStock(m) ? " · 6 m" : "")} • {(m.UnitPriceCents is long cents ? Money.Format(cents) : "price needed")}")).ToArray();
         SelectedMaterial = FilteredMaterials.FirstOrDefault(m => m.Value.Id == materialId);
         workspace.Estimates.ExtraMaterial = Materials.FirstOrDefault(m => m.Value.Id == extraId);

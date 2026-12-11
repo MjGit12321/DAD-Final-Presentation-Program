@@ -24,10 +24,11 @@ public static class BarrelStockPlanner
         var stock = catalog.Where(IsStock).ToDictionary(m => m.Code);
         foreach (var extra in panels.SelectMany(p => p.Extras).Where(e => e.CutLengthMetres.HasValue))
         {
+            var cutLength = extra.CutLengthMetres!.Value;
             var material = catalog.FirstOrDefault(m => m.Id == extra.MaterialId);
             if (material is null || !IsStock(material) || material.Unit != "pc")
                 throw new BusinessRuleException("Cut lengths require a catalog material marked as 6 m stock and priced per piece (pc).");
-            if (extra.CutLengthMetres is < 0.1m or > 6m || decimal.Round(extra.CutLengthMetres.Value, 3) != extra.CutLengthMetres.Value ||
+            if (cutLength is < 0.1m or > 6m || decimal.Round(cutLength, 3) != cutLength ||
                 extra.Quantity is <= 0 or > 10_000 || decimal.Truncate(extra.Quantity) != extra.Quantity)
                 throw new BusinessRuleException("Enter a cut length of 0.1–6 m and a positive whole number of cut pieces.");
         }

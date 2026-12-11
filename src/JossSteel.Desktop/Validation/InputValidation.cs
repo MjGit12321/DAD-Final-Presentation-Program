@@ -48,6 +48,12 @@ public sealed class InputValidation : AvaloniaObject
     public static bool GetValidateOnClick(Button button) => button.GetValue(ValidateOnClickProperty);
     public static void SetValidateOnClick(Button button, bool value) => button.SetValue(ValidateOnClickProperty, value);
 
+    public static void Reset(TextBox input)
+    {
+        input.SetValue(TouchedProperty, false);
+        Validate(input, false);
+    }
+
     private static void ValidateClick(object? sender, RoutedEventArgs args)
     {
         if (sender is not Button button) return;
