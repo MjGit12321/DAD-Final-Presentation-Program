@@ -1,67 +1,117 @@
 # Joss Steel Fabrication Services
 
-The ITSD81 desktop mini-system prepares material cost estimates for manual roll-up doors and uses those estimates to prepare and revise quotations. It runs on Windows x64 and stores records in a local SQLite file.
+Windows desktop mini-system for manual roll-up-door material costing and quotation preparation/revision. It uses C#/.NET 10, Avalonia 12.1.2/XAML, MVVM, dependency injection, EF Core 10, and local SQLite.
 
-## Run the published application
+## Scope and workflows
 
-Open `release/win-x64/JossSteel.exe`. Keep the entire published directory together. The self-contained build includes the .NET runtime and SQLite native library.
+1. **Prepare costing information:** select/add a customer and project, enter opening/panel measurements, generate and adjust the material takeoff, and review material costs, labor, expenses, markup, and discount. Save draft preserves editable inputs for later completion.
+2. **Issue and revise a quotation:** review/finalize costing, retrieve the quotation, revise measurements/materials or apply a discount with a reason, and retain previous versions. Successful revisions set remarks to **Revised**.
 
-If you received a Windows release ZIP, extract the whole archive and open `JossSteel.exe` in the extracted folder. If you cloned the source, use the build and publish commands below.
+Finalizing saves a priced estimate snapshot and linked quotation. An unfinished draft stores raw inputs; it does not freeze catalog prices or represent an approved final estimate. Reopening for editing uses current catalog prices for a newly reviewed version; already saved costing snapshots retain their original prices.
 
-By default the app stores data at `%LOCALAPPDATA%\JossSteel\joss-steel.sqlite`. To use another writable file, set `JOSSSTEEL_DB_PATH` for the launching process. An absolute path is recommended.
+**Advanced capability: Option A - Transactional Business Processing.** Quotation amount/state and revision history commit together. A failed required write rolls back the operation. PDF export is supporting functionality, not a replacement advanced-capability claim.
 
-```powershell
-$env:JOSSSTEEL_DB_PATH = 'C:\Work\JossSteel\joss-steel.sqlite'
+The submitted reconciliation sheet originally deferred PDF export and described discount-focused revisions. PDF preview/export, panel costing, and broader quotation editing were subsequently requested by the group. Briefly explain these differences in the final submission. The teacher's later instruction permits continued work without resubmitting the sheet or waiting for individual approval; it does not remove the published requirements. Do not claim undocumented approval.
+
+Excluded: inventory/stock tracking, procurement/supplier management, payroll, accounting, production management, customer portal, other fabrication products, and bulk Excel import. Stock-length calculations are costing, not inventory management.
+
+## Run and configuration
+
+Extract the entire submitted Windows x64 published folder and open **JossSteel.exe** outside Visual Studio. Keep its DLLs, native dependencies, and other published files together. A self-contained release does not require a separately installed .NET runtime.
+
+Default database: %LOCALAPPDATA%\JossSteel\joss-steel.sqlite. Settings shows its location, readiness, and Reload control. Set an override before launching to use a separate demonstration workspace:
+
+~~~powershell
+$env:JOSSSTEEL_DB_PATH = 'C:\JossSteel-Demo\demo.sqlite'
 & '.\release\win-x64\JossSteel.exe'
-```
+~~~
 
-The app creates the parent directory when needed and applies EF Core migrations on startup. The initial migration seeds material names and units with unset prices. Operational records remain in the database across launches. Close the app before copying the database for backup. A startup database error is shown in the status area. Correct permissions or availability, then use **Reload database**. If you change the environment variable, restart the app from that environment.
+The app creates the database directory and applies outstanding EF Core migrations. Normal startup retains operational records. Migration 20261211002000_ConfirmedWorkshopPrices updates specified catalog rates once; it does not rewrite saved estimate-line prices. Later manual price edits remain after restart.
 
-## Use the two workflows
+For a database failure, correct the path/permissions and use **Settings > Database > Reload**. Restart after changing the environment variable. Close the app before making a consistent database backup.
 
-To try the workflows with fictional data, select **Open sample workspace** in the header. It opens a separate window with its own SQLite file at `%LOCALAPPDATA%\JossSteel\Sample\joss-steel-sample.sqlite`. The sample includes a priced catalog, two customers, three projects and estimates, two quotations, and two revisions on the bakery storefront quotation. Changes you make there persist in the sample workspace.
+Settings provides light/dark mode and a separate fictional sample workspace at %LOCALAPPDATA%\JossSteel\Sample\joss-steel-sample.sqlite. Appearance preferences are at %LOCALAPPDATA%\JossSteel\settings.json. Sample records support practice; demonstrate record creation through the actual workflows.
 
-For a workflow review, start with **Bakery storefront** to compare the saved bill of materials with the linked quotation and its two discount revisions. Then open **Stockroom entrance**, which has a saved estimate ready for quotation. Try a zero door dimension or a discount larger than the current total to check the rejection feedback. Note any unclear steps or results in the project’s GitHub Issues.
+## Using the system
 
-1. In **Material catalog**, enter the unit prices for the steel curtain, guide rail, bottom bar, and manual hardware. Add a material or price the reference lock when a project needs an extra.
-2. In **Projects**, add or select the customer and create the project. To reopen an existing job, select it and choose **Load project records**.
-3. In **Estimates**, enter dimensions in metres, labor and expenses in pesos, and markup as a percentage. Add any requested extras, preview the costing, then save it. The saved estimate retains its item quantities and original unit prices.
-4. In **Quotations**, select the saved estimate and review its total before saving a quotation. To revise it, enter a peso discount and reason, preview the result, and save. The updated amount and history entry commit together.
+- **Projects:** select/add the customer, then add/select a project. Customer name and phone are required; email and project company are optional. Enter the installation address for the PDF.
+- **Materials:** search/filter by category/code, update prices, or add a specification. The code arrow lists all codes even when text is entered. Additional lock is removed from new selection; its legacy record remains for historical references.
+- **New Quotation:** enter dimensions, plate size, and 1-5 panels. Use panel tabs for measurements/materials, then Costs and Review. Adjustable BOM edits/removals use confirmation dialogs.
+- **Quotations:** select customer/project, search/filter records, open details, edit the current record or open a previous version as a copy, and review/save changes. Names use project-based draft/quotation identifiers and versions.
+- **Dashboard:** search by customer, project, or quotation/control number; filter remarks; open records and update remarks. Remarks are Awaiting feedback, Approved, For revision, and Revised.
+- **Customer PDF:** preview before saving. The one-page company table has one SET, panel measurements/prices, combined amount, phone/email, address/company, seven-day validity, and payment terms. Internal markup is not displayed.
 
-The final mini-system captures project requirements through dimensions and requested extras. Changing projects clears the estimate draft. Changing quotations clears the discount draft. Reloading the same project or quotation keeps its draft inputs. A changed quotation total or revision invalidates its previous discount preview.
+## Calculation rules
+
+| Item | Current behavior |
+| --- | --- |
+| Measurements | Metres, 0.1-100 per dimension, up to three decimal places; physical guide/cut limits also apply. |
+| Curtain slats | Count = ceiling(height x 1000 / 62). Each cut is panel width minus 0.03 m; price is per linear metre. |
+| Cover slats | 13-inch plate: 8; 14-inch plate: 9. Cover cuts use full panel width. |
+| Panel widths | Two panels: changing one width adjusts the other. Three to five: widths stay independently editable and must sum to project width before finalizing. Equal split is explicit. Heights remain independent. |
+| Guides/supports | Next sufficient 8/10/12/14 ft guide based on maximum project/panel height. Two outer side supports; N panels require N-1 center guides, center plates, and footbolts. |
+| Bottom bar | Per foot; each panel quantity rounds to one decimal place. |
+| Barrel assembly | Per panel: 1 pipe cut and 2 square-bar cuts, defaulting to panel width. Matching 6 m bar/pipe cuts are pooled for purchase quantities, considering individual cut fit. |
+| Springs/wheels | Matrix dimensions round up to the next 0.2 m entry. Manual specification/count overrides are allowed even with a match. One spring uses 3 wheels; two use 4. Blank/out-of-range cells require manual selection. |
+| Markup | Defaults to 10%, editable from 0-100%; applies only to materials. Labor/expenses are added afterward. |
+| Discount | Peso adjustment with reason; cannot make the final total negative. A discount-only revision must reduce the current amount. |
+| Money | Integer centavos; line amounts and markup round to centavos, midpoint away from zero. |
+| PDF panel prices | Saved panel costs plus allocated common costs; pooled stock follows cut lengths. Final markup, labor/expenses, and discount follow the resulting cost shares. Panel prices sum exactly to the selected quotation total. |
+
+### Price sources
+
+Measurements, spring matrix, and these rates were supplied by the group from workshop discussions. They are not a live supplier feed or independent certification of every company rule.
+
+| Material | Price (PHP) |
+| --- | ---: |
+| Slats, 0.4 mm Silver / Blue or Beige, per metre | 32 / 33 |
+| Slats, 0.5 mm Silver / Blue or Beige, per metre | 42 / 43 |
+| Footbolt, per piece | 45 |
+| Side guide / center guide, 8 ft, per piece | 244 / 488 |
+| All 16 ft spring variants, per piece | 408 |
+| Square bar, 6 m piece / GI pipe, 6 m piece | 140 / 660 |
+| Fabricated roller wheel, per piece | 42 |
+| Side and center plates, 13 or 14 inches, per piece | 284 |
+
+Other rates may still be seeded example values. Verify specifications and unconfirmed prices before a real customer quotation. Staff can update catalog prices; saved costing history retains captured amounts.
 
 ## Build, test, and publish
 
-Development requires the .NET 10 SDK and access to the NuGet packages referenced in the solution. Run from the repository root.
+Development requires the .NET 10 SDK, Windows for release verification, and the referenced NuGet packages. Run from the repository root:
 
-```powershell
+~~~powershell
 dotnet restore JossSteel.slnx
-dotnet build JossSteel.slnx --no-restore
-dotnet test tests/JossSteel.Tests
+dotnet build JossSteel.slnx --configuration Release --no-restore
+dotnet test JossSteel.slnx --configuration Release --no-restore --verbosity minimal
 dotnet run --project src/JossSteel.Desktop
-dotnet publish src/JossSteel.Desktop -c Release -r win-x64 --self-contained true -o release/win-x64
-```
+dotnet publish src/JossSteel.Desktop --configuration Release --runtime win-x64 --self-contained true --output release/win-x64
+~~~
 
-The Domain project holds the seven entities. Application owns the workflow rules and persistence contracts. Infrastructure implements those contracts with EF Core and SQLite and owns the migrations. Desktop wires the dependencies and provides separate Avalonia Views and ViewModels for Projects, Material Catalog, Estimates, and Quotations. The main window coordinates the active project and refreshes its saved records.
+Publishing output is excluded from Git. Submit the complete published folder, not just the EXE. The latest verified Release test run on 11 December 2026 passed **63/63 cases** with disposable SQLite databases. A build/test run is not a published-release launch check; see the [verification record](docs/VERIFICATION.md).
 
-The existing initial migration retains its original ID, so moving it to Infrastructure does not create a new migration for existing databases. After changing the model, use a matching `dotnet-ef` 10.x tool and generate a new migration from the repository root.
+## Architecture and data
 
-```powershell
-dotnet ef migrations add MigrationName --project src/JossSteel.Infrastructure --output-dir Persistence/Migrations
-```
+- Domain: entities and stored values.
+- Application: costing, panel/stock calculations, price allocation, validation, and persistence contracts.
+- Infrastructure: EF Core/SQLite, migrations, transactional writes, and fictional sample setup.
+- Desktop: Avalonia views, ViewModels, dependency injection, settings, and PDF/preview rendering.
 
-See [the ERD](docs/ERD.md) for schema relationships and [the verification record](docs/VERIFICATION.md) for acceptance and release results. The app uses local storage and requires no external service.
+SQLite is the only required provider. No PostgreSQL server, external API, email service, or cloud service is required. Company/customer information is externally obtained and entered by staff; it is not external-service integration. See the [current ERD](docs/ERD.md).
 
-## Rules pending company confirmation
+## Verification and limitations
 
-The project manuscript describes calculations maintained in company spreadsheets and calls for validation against approved examples. The supplied material does not specify the formulas, price list, or verified example totals. The app labels its current rules **Provisional demo rules**. Confirm these details with Joss Steel before using the app to issue customer quotations.
+The [verification record](docs/VERIFICATION.md) maps eight acceptance scenarios to evidence and lists the separate manual release check.
 
-| Confirm with Joss Steel | Current demonstration behavior |
-| --- | --- |
-| Standard parts, stock and cut lengths, allowances, and quantity formulas | Curtain area = height × width, guide length = 2 × height, bottom-bar length = width, and one manual hardware set. The estimate adds the requested extra materials separately. |
-| Measurement units, valid limits, quantity precision, and order of rounding | Dimensions are in metres, from 0.1 to 100, with up to three decimal places. Curtain area rounds to three decimals. Material line totals round to centavos, midpoint away from zero. |
-| Material SKUs, unit definitions, and current prices | Five reference materials start without prices. Personnel enter confirmed amounts. |
-| Labor and expense treatment, markup basis and limits, and quote adjustments such as tax | Labor and other expenses are entered in PHP. Markup is 0–100% of material, labor, and expense subtotal and rounds to centavos. The initial quote equals the saved estimate total. |
-| Discount type, permitted limits, approval, and rounding | Each revision subtracts a positive fixed peso amount from the current total, requires a reason, and may not produce a negative total. |
+- Published Windows x64 testing on 11 December 2026 passed the two-panel costing/quotation workflows, PDF preview/export, and close/reopen persistence. A minor post-discount validation-display issue was observed; see the verification record. Unavailable-database UI recovery and broader visual cases remain pending.
+- Guide heights above 14 ft need an installer-confirmed arrangement.
+- Standard barrel calculations currently combine 6 m lengths for panel widths above 6 m; joining feasibility is unconfirmed. Do not present this as a verified fabrication arrangement.
+- Over 16 short cuts per material use feasible best-fit packing; globally minimum waste is not guaranteed.
+- Labor/general expenses are project totals; per-panel shares are allocations, not independently measured labor charges.
+- One-page PDF fitting still needs manual readability checks for unusually long fields and five panels.
+- Local desktop operation is supported; shared multi-user deployment is not validated.
 
-The provisional rules sit behind `ISteelRules`. Update the rule implementation, related input bounds and UI as needed, then verify with company-approved spreadsheet or manual examples. Bulk import, formatted quotation export, and other fabrication and business modules are outside this build.
+## Final submission and recorded demonstration
+
+Submit source, the submitted reconciliation sheet and brief scope-change explanation, updated ERD, xUnit project and verification record, self-contained Windows x64 release, README, and video/access link.
+
+The recording should introduce the scope, demonstrate both workflows and their connection, show Option A success/failure evidence, reject an invalid operation, close/reopen and retrieve records, and establish use of the submitted published EXE outside Visual Studio. Both members should contribute verbally. Use fictional customer data. No new slides, mockups, cinematic editing, or separate demonstration report are required. The handout's original 8-10 minute live-demo planning baseline is not a verified duration in the later pasted video notice.

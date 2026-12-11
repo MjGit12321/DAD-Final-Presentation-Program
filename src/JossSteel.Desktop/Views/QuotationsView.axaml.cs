@@ -4,6 +4,7 @@ using Avalonia.Platform.Storage;
 using JossSteel.Application;
 using JossSteel.Desktop.Export;
 using JossSteel.Desktop.ViewModels;
+using JossSteel.Desktop.Validation;
 using JossSteel.Domain;
 using Avalonia;
 using Avalonia.Input;
@@ -24,10 +25,29 @@ public partial class QuotationsView : UserControl
         InitializeComponent();
         DataContextChanged += (_, _) =>
         {
-            if (navigationModel is not null) navigationModel.PropertyChanged -= OnRecordNavigationChanged;
+            if (navigationModel is not null)
+            {
+                navigationModel.PropertyChanged -= OnRecordNavigationChanged;
+                navigationModel.DiscountDraftReset -= OnDiscountDraftReset;
+            }
             navigationModel = DataContext as QuotationsViewModel;
-            if (navigationModel is not null) navigationModel.PropertyChanged += OnRecordNavigationChanged;
+            if (navigationModel is not null)
+            {
+                navigationModel.PropertyChanged += OnRecordNavigationChanged;
+                navigationModel.DiscountDraftReset += OnDiscountDraftReset;
+            }
         };
+    }
+
+    private void OnDiscountDraftReset(object? sender, EventArgs args)
+    {
+        // Text bindings and their queued TextChanged events must finish before clearing touched state.
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (!ReferenceEquals(sender, navigationModel)) return;
+            InputValidation.Reset(ValidatedField17);
+            InputValidation.Reset(ValidatedField18);
+        }, DispatcherPriority.Loaded);
     }
 
     private void OnRecordNavigationChanged(object? sender, PropertyChangedEventArgs args)

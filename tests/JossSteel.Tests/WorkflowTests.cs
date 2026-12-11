@@ -11,7 +11,7 @@ using Xunit;
 
 namespace JossSteel.Tests;
 
-public sealed class WorkflowTests : IAsyncLifetime
+public sealed partial class WorkflowTests : IAsyncLifetime
 {
     private const long ExpectedEstimateCents = 959_215;
     private readonly string folder = Directory.CreateTempSubdirectory("joss-steel-tests-").FullName;
@@ -156,7 +156,7 @@ public sealed class WorkflowTests : IAsyncLifetime
     {
         var quote = await CreateQuote();
         await service.ReviseQuotationAsync(quote.Id, 0, 100, "First revision");
-        await service.SaveQuotationRemarksAsync(quote.Id, 1, "", QuotationStatuses.Approved);
+        await service.SaveQuotationRemarksAsync(quote.Id, 1, QuotationStatuses.Revised, QuotationStatuses.Approved);
         await using (var db = factory.CreateDbContext())
         {
             await db.Database.ExecuteSqlRawAsync("""
@@ -212,7 +212,7 @@ public sealed class WorkflowTests : IAsyncLifetime
         estimates.Expenses = "10";
         estimates.Markup = "10";
         estimates.Quantity = "2";
-        estimates.ExtraMaterial = workspace.Catalog.Materials.Single(m => m.Value.Id == 5);
+        estimates.ExtraMaterial = workspace.Catalog.Materials.Single(m => m.Value.Code == "FOOTBOLT");
         await estimates.AddExtraCommand.ExecuteAsync(null);
         await estimates.PreviewEstimateCommand.ExecuteAsync(null);
         Assert.True(estimates.HasPreview);
@@ -238,7 +238,7 @@ public sealed class WorkflowTests : IAsyncLifetime
         Assert.Equal("", estimates.Width);
         Assert.Equal("0", estimates.Labor);
         Assert.Equal("0", estimates.Expenses);
-        Assert.Equal("0", estimates.Markup);
+        Assert.Equal("10", estimates.Markup);
         Assert.Equal("1", estimates.Quantity);
         Assert.Null(estimates.ExtraMaterial);
         Assert.Empty(estimates.ExtraDescriptions);

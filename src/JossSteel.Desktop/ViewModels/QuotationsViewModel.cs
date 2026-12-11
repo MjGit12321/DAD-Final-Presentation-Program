@@ -26,6 +26,7 @@ public partial class QuotationsViewModel(MainViewModel workspace) : ObservableOb
     public bool HasDiscountPreview => reviewedDiscount.HasValue && CanAdjustDiscount;
     private (int Id, int Version, decimal Discount, string Reason)? reviewedDiscount;
     private bool refreshingChoices;
+    public event EventHandler? DiscountDraftReset;
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CanSavePdf))] private QuotationDetails? details;
 
@@ -201,6 +202,7 @@ public partial class QuotationsViewModel(MainViewModel workspace) : ObservableOb
     {
         Discount = Reason = "";
         InvalidateDiscount();
+        DiscountDraftReset?.Invoke(this, EventArgs.Empty);
     }
 
     private void InvalidateDiscount()
